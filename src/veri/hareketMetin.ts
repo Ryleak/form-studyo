@@ -78,7 +78,7 @@ export const HAREKET_METINLERI: readonly HareketMetni[] = [
     form: 'Üstte dik duruş, 3 sn kontrollü kalça diz çizgisinin altına inene kadar tam otur, dipte zıplamadan 1 sn bekle, 1 sn güçlü yukarı kalk.',
     nefes: 'Üstte %75 360° al ve karnı kilitle, 3 sn iniş + 1 sn dipte tut, kalkışta "tıssss" ver.',
     hatalar: [
-      'Yarım inmek (90°) kalça gelişimini 3 kat düşürür.',
+      'Yarım inmek (90°): bir çalışmada yarım inenlerin kalçası yaklaşık 3 kat az büyüdü (Kubo ve ark. 2019).',
       'Boğazı kilitlemek karın içi basıncı aşırı artırır; çıkarken "tıssss" bırak.',
     ],
     fazlar: [
