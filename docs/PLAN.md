@@ -40,6 +40,12 @@ Hedef: Uygulama yayında; 5 ana hareket inandırıcı biçimde oynuyor.
 - [x] Gömülü kip: başlıksız, life-app temasıyla; seçilen hareketi bildirir (ADR-0006)
 - [x] Hip Abduction sahnesinde içe sıkıştırma (adduction) yönü: `#hip_abduction/ice` (ADR-0007)
 
+## Faz 6: Isınma ve soğuma
+
+- [x] 9 ısınma, 6 soğuma sahnesi; tek yanlı hareketlerde sağ ve sol (ADR-0008)
+- [x] Hazır sıralar: alt ve üst gün için ısınma ve soğuma, süre dolunca sıradaki hareket
+- [ ] İki temada, 320 ve 375 px'te gezildi; kullanıcı onayı
+
 ## Açık sorular
 
 - Kod lisansı: repo herkese açık; açık kaynak lisansı (MIT vb.) eklensin mi?
