@@ -57,3 +57,32 @@ export function oncekiSinir(fazlar: readonly Faz[], t: number): number {
 /** Tempo dizgisi: faz saniyeleri sirayla ("1-3-1-1-1.5"). */
 export const tempoDizgisi = (fazlar: readonly Faz[]): string =>
   fazlar.map((f) => String(f.sn)).join('-');
+
+/**
+ * Govdedeki nefes miktari (0 bos, 1 dolu). Art arda gelen ayni nefes fazlari tek nefestir;
+ * tutma fazinda onceki nefes neyse o kalir.
+ */
+export function nefesDolulugu(fazlar: readonly Faz[], i: number, oran: number): number {
+  const n = fazlar.length;
+  const faz = (j: number) => fazlar[((j % n) + n) % n] as Faz;
+  const tip = faz(i).nefes;
+  if (tip === 'hold') {
+    for (let j = 1; j < n; j++) {
+      const t = faz(i - j).nefes;
+      if (t !== 'hold') return t === 'in' ? 1 : 0;
+    }
+    return 1;
+  }
+  let once = 0;
+  let sonra = 0;
+  for (let j = 1; j < n && faz(i - j).nefes === tip; j++) once += faz(i - j).sn;
+  for (let j = 1; j < n && faz(i + j).nefes === tip; j++) sonra += faz(i + j).sn;
+  const toplam = once + faz(i).sn + sonra;
+  const k = toplam > 0 ? (once + faz(i).sn * oran) / toplam : 1;
+  const yumusak = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(k, 0), 1));
+  return tip === 'in' ? yumusak : 1 - yumusak;
+}
+
+/** Hareketin ilk hareketli fazi: golge pozlar onun basi ve sonudur. */
+export const ilkHareketliFaz = (fazlar: readonly Faz[]): Faz | undefined =>
+  fazlar.find((f) => f.bas !== f.bitis);

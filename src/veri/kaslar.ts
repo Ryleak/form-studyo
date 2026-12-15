@@ -70,6 +70,8 @@ const GRUP_KASLARI: Readonly<Record<KasGrubu, readonly KasId[]>> = {
 export interface CalisanKaslar {
   birincil: readonly KasId[];
   yardimci: readonly KasId[];
+  /** Tek yanli hareket: yalniz bu yanin kaslari boyanir. */
+  taraf?: 'l' | 'r';
 }
 
 /** Grubun tamami degil yalniz bir bolumu calisan hareketler. */
@@ -114,6 +116,86 @@ const AYRINTI: Readonly<Record<string, CalisanKaslar>> = {
   incline_press: {
     birincil: ['gogus_ust', 'gogus'],
     yardimci: ['omuz_on', 'triceps_uzun', 'triceps_yan', 'triceps_ic', 'serratus'],
+  },
+  seated_leg_curl: {
+    birincil: ['biceps_femoris', 'semitendinosus', 'semimembranosus'],
+    yardimci: ['baldir', 'sartorius'],
+  },
+  bulgarian: {
+    birincil: ['kalca_buyuk', 'vastus_lateralis', 'vastus_medialis', 'vastus_intermedius'],
+    yardimci: [
+      'rektus_femoris',
+      'kalca_orta',
+      'adduktor_magnus',
+      'biceps_femoris',
+      'semitendinosus',
+      'semimembranosus',
+    ],
+    taraf: 'l',
+  },
+  cable_crunch: { birincil: ['karin_duz'], yardimci: ['karin_dis_oblik', 'karin_ic_oblik'] },
+  seated_row: {
+    birincil: ['kanat', 'trapez_orta', 'romboid'],
+    yardimci: ['trapez_alt', 'teres', 'omuz_arka', 'biceps', 'brachialis', 'brachioradialis'],
+  },
+  shoulder_press: {
+    birincil: ['omuz_on', 'omuz_yan'],
+    yardimci: ['triceps_uzun', 'triceps_yan', 'triceps_ic', 'gogus_ust', 'trapez_ust', 'serratus'],
+  },
+  lateral_raise: { birincil: ['omuz_yan'], yardimci: ['omuz_on', 'omuz_arka', 'trapez_ust'] },
+  incline_curl: { birincil: ['biceps'], yardimci: ['brachialis', 'brachioradialis'] },
+  hammer_curl: { birincil: ['biceps', 'brachialis', 'brachioradialis'], yardimci: ['onkol_arka'] },
+  horiz_leg_press: {
+    birincil: ['vastus_lateralis', 'vastus_medialis', 'vastus_intermedius', 'kalca_buyuk'],
+    yardimci: [
+      'rektus_femoris',
+      'adduktor_magnus',
+      'biceps_femoris',
+      'semitendinosus',
+      'semimembranosus',
+    ],
+  },
+  hip_abduction: { birincil: ['kalca_orta', 'kalca_buyuk'], yardimci: ['tfl'] },
+  hanging_knee_raise: {
+    birincil: ['karin_duz'],
+    yardimci: [
+      'karin_dis_oblik',
+      'karin_ic_oblik',
+      'kalca_bukucu',
+      'rektus_femoris',
+      'tfl',
+      'onkol_on',
+    ],
+  },
+  pullup: {
+    birincil: ['kanat', 'teres'],
+    yardimci: [
+      'trapez_alt',
+      'trapez_orta',
+      'romboid',
+      'omuz_arka',
+      'biceps',
+      'brachialis',
+      'brachioradialis',
+    ],
+  },
+  pec_deck: { birincil: ['gogus', 'gogus_ust'], yardimci: ['omuz_on', 'gogus_kucuk', 'serratus'] },
+  single_arm_row: {
+    birincil: ['kanat', 'teres'],
+    yardimci: [
+      'romboid',
+      'trapez_orta',
+      'trapez_alt',
+      'omuz_arka',
+      'biceps',
+      'brachialis',
+      'brachioradialis',
+    ],
+    taraf: 'r',
+  },
+  face_pull: {
+    birincil: ['omuz_arka', 'trapez_orta', 'infraspinatus'],
+    yardimci: ['romboid', 'trapez_alt', 'omuz_yan', 'biceps', 'brachialis'],
   },
 };
 

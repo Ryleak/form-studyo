@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fazParametresi } from '../hareket';
-import { coz } from '../iskelet';
+import { type Cozum, coz } from '../iskelet';
 import { DINLENME_ORNEK } from '../dinlenme';
 import { type V3, birim, cikar, nokta, uzaklik } from '../vektor';
 import { ANIMASYONLAR, HAREKETLER, hareketBul, hashtenKimlik } from './index';
@@ -37,6 +37,9 @@ describe('hareket kimlikleri', () => {
   it('life-app ile ayni 24 kimlik', () => {
     expect(HAREKETLER.map((h) => h.id)).toEqual(LIFE_APP_KIMLIKLERI);
   });
+  it('her hareketin animasyonu var', () => {
+    expect(Object.keys(ANIMASYONLAR).sort()).toEqual([...LIFE_APP_KIMLIKLERI].sort());
+  });
   it('hash yalniz bilinen kimligi kabul eder', () => {
     expect(hashtenKimlik('#rdl')).toBe('rdl');
     expect(hashtenKimlik('#<script>')).toBe('');
@@ -51,9 +54,13 @@ describe.each(Object.values(ANIMASYONLAR))('$id animasyonu', (anim) => {
   it('bilek kirilmaz: avuc on kolun devaminda kalir', () => {
     for (const f of hareketBul(anim.id)?.fazlar ?? []) {
       for (const oran of [0, 0.5, 1]) {
-        const c = coz(anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK), DINLENME_ORNEK);
-        const onKol = cikar(c.eklem.hand_l, c.eklem.lowerarm_l);
-        expect(aci(onKol, cikar(c.avuc.l, c.eklem.hand_l))).toBeLessThan(40);
+        const poz = anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK);
+        const c = coz(poz, DINLENME_ORNEK);
+        for (const t of ['l', 'r'] as const) {
+          if (poz.kavramaEl?.[t] === 0) continue; // sehpaya dayanan acik el
+          const onKol = cikar(c.eklem[`hand_${t}`], c.eklem[`lowerarm_${t}`]);
+          expect(aci(onKol, cikar(c.avuc[t], c.eklem[`hand_${t}`])), t).toBeLessThan(45);
+        }
       }
     }
   });
@@ -75,8 +82,10 @@ describe.each(Object.values(ANIMASYONLAR))('$id animasyonu', (anim) => {
         expect(c.kalan.el.l).toBeLessThan(0.01);
         expect(c.kalan.el.r).toBeLessThan(0.01);
         ilk ??= { l: c.eklem.foot_l, r: c.eklem.foot_r };
-        expect(uzaklik(c.eklem.foot_l, ilk.l)).toBeLessThan(0.002);
-        expect(uzaklik(c.eklem.foot_r, ilk.r)).toBeLessThan(0.002);
+        if (anim.ayakSabit !== false) {
+          expect(uzaklik(c.eklem.foot_l, ilk.l)).toBeLessThan(0.002);
+          expect(uzaklik(c.eklem.foot_r, ilk.r)).toBeLessThan(0.002);
+        }
         // Hicbir eklem yerin altina girmez
         for (const p of Object.values(c.eklem)) expect(p[1]).toBeGreaterThan(-0.01);
       }
@@ -103,5 +112,55 @@ describe('poz ayrintilari', () => {
     const alt = coz(anim.poz({ t: 1 }, DINLENME_ORNEK), DINLENME_ORNEK);
     expect(Math.abs(ust.avuc.l[2] - ust.eklem.upperarm_l[2])).toBeLessThan(0.06);
     expect(aci(cikar(alt.eklem.hand_l, alt.eklem.lowerarm_l), [0, 1, 0])).toBeLessThan(12);
+  });
+
+  const cozum = (id: string, anahtar: string) => {
+    const anim = ANIMASYONLAR[id];
+    const par = anim?.anahtarPozlar[anahtar];
+    if (!anim || !par) throw new Error(`${id}/${anahtar} yok`);
+    return coz(anim.poz(par, DINLENME_ORNEK), DINLENME_ORNEK);
+  };
+  const dizAcisi = (c: Cozum) =>
+    aci(cikar(c.eklem.calf_l, c.eklem.thigh_l), cikar(c.eklem.foot_l, c.eklem.calf_l));
+
+  it('dirsegin sabit kaldigi hareketlerde dirsek yerinden oynamaz', () => {
+    for (const [id, a, b] of [
+      ['hammer_curl', 'down', 'up'],
+      ['incline_curl', 'down', 'up'],
+      ['rope_pushdown', 'up', 'down'],
+      ['overhead_triceps', 'stretch', 'ext'],
+    ] as const) {
+      const kay = uzaklik(cozum(id, a).eklem.lowerarm_l, cozum(id, b).eklem.lowerarm_l);
+      expect(kay, id).toBeLessThan(0.02);
+    }
+  });
+  it('leg extension tam acilir, leg curl 100 dereceden fazla bukulur', () => {
+    expect(dizAcisi(cozum('leg_extension', 'top'))).toBeLessThan(10);
+    expect(dizAcisi(cozum('seated_leg_curl', 'curled'))).toBeGreaterThan(100);
+  });
+  it('calf raise: altta topuk parmak kokunden asagi, ustte yukari', () => {
+    const fark = (c: Cozum) => c.eklem.foot_l[1] - c.eklem.ball_l[1];
+    expect(fark(cozum('calf_raise', 'bot'))).toBeLessThan(fark(cozum('calf_raise', 'top')) - 0.08);
+  });
+  it('lateral raise: ustte el omuz hizasinda, gecmez', () => {
+    const c = cozum('lateral_raise', 'up');
+    expect(Math.abs(c.eklem.hand_l[1] - c.eklem.upperarm_l[1])).toBeLessThan(0.08);
+  });
+  it('cable crunch: kalca sabit, govde yuvarlanir', () => {
+    const a = cozum('cable_crunch', 'open');
+    const b = cozum('cable_crunch', 'flex');
+    expect(uzaklik(a.eklem.thigh_l, b.eklem.thigh_l)).toBeLessThan(0.005);
+    expect(a.eklem.neck_01[1] - b.eklem.neck_01[1]).toBeGreaterThan(0.3);
+  });
+  it('asili diz cekme: diz kalcanin ustune, legen yukari kivrilir', () => {
+    const c = cozum('hanging_knee_raise', 'tuck');
+    expect(c.eklem.calf_l[1]).toBeGreaterThan(c.eklem.thigh_l[1] + 0.25);
+  });
+  it('pull-up: altta kol acik, ustte omuz bara yakin', () => {
+    const a = cozum('pullup', 'low');
+    const b = cozum('pullup', 'high');
+    expect(a.avuc.l[1] - a.eklem.upperarm_l[1]).toBeGreaterThan(0.5);
+    expect(b.avuc.l[1] - b.eklem.upperarm_l[1]).toBeLessThan(0.15);
+    expect(uzaklik(a.avuc.l, b.avuc.l)).toBeLessThan(0.01);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Faz } from './hareket';
-import { oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from './zaman';
+import { nefesDolulugu, oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from './zaman';
 
 const f = (sn: number): Faz => ({
   anahtar: 'x',
@@ -25,5 +25,28 @@ describe('zaman cizelgesi', () => {
     expect(sonrakiSinir(fazlar, 4.2)).toBe(5.5);
     expect(oncekiSinir(fazlar, 2)).toBe(1);
     expect(oncekiSinir(fazlar, 1)).toBe(0);
+  });
+});
+
+describe('nefes dolulugu', () => {
+  const f = (nefes: 'in' | 'hold' | 'out', sn: number): Faz => ({
+    anahtar: nefes,
+    etiket: nefes,
+    sn,
+    bas: 'a',
+    bitis: 'b',
+    nefes,
+    ipucu: '',
+  });
+  it('art arda alis tek nefestir ve tekrar sinirinda kopmaz', () => {
+    const fazlar = [f('in', 1), f('hold', 3), f('out', 1), f('in', 1)];
+    expect(nefesDolulugu(fazlar, 3, 0)).toBeCloseTo(0);
+    expect(nefesDolulugu(fazlar, 3, 1)).toBeCloseTo(0.5);
+    expect(nefesDolulugu(fazlar, 0, 0)).toBeCloseTo(0.5);
+    expect(nefesDolulugu(fazlar, 0, 1)).toBeCloseTo(1);
+  });
+  it('tutmada onceki nefes kalir: alistan sonra dolu, veristen sonra bos', () => {
+    expect(nefesDolulugu([f('in', 1), f('hold', 1), f('out', 1)], 1, 0.5)).toBe(1);
+    expect(nefesDolulugu([f('out', 1), f('hold', 1), f('in', 3)], 1, 0.5)).toBe(0);
   });
 });

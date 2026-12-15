@@ -9,7 +9,7 @@ import {
   hashtenKimlik,
 } from '../lib/hareketler/index';
 import { Saat } from '../lib/saat';
-import { type Tercih, tercihOku, tercihYaz } from '../lib/tercih';
+import { type Tercih, VARSAYILAN, tercihOku, tercihYaz } from '../lib/tercih';
 import { fazBaslangici, oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from '../lib/zaman';
 import { type KasId, calisanKaslar, kasAdi } from '../veri/kaslar';
 import type { KameraAcisi } from './Sahne';
@@ -35,7 +35,7 @@ function temaUygula(tema: Tercih['tema']) {
 
 export default function Studyo() {
   const [id, setId] = useState(VARSAYILAN_ID);
-  const [tercih, setTercih] = useState<Tercih>({ tema: 'sistem', hiz: 1, otoDon: false, iz: true });
+  const [tercih, setTercih] = useState<Tercih>(VARSAYILAN);
   const [etkinTema, setEtkinTema] = useState('acik');
   const [kamera, setKamera] = useState<KameraAcisi>('capraz');
   const [kameraTetik, setKameraTetik] = useState(0);
@@ -130,13 +130,15 @@ export default function Studyo() {
               </option>
             ))}
           </optgroup>
-          <optgroup label="Hazırlanıyor (yalnız metin)">
-            {digerleri.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.ad}
-              </option>
-            ))}
-          </optgroup>
+          {digerleri.length > 0 && (
+            <optgroup label="Hazırlanıyor (yalnız metin)">
+              {digerleri.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.ad}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
 
@@ -163,6 +165,7 @@ export default function Studyo() {
             kameraTetik={kameraTetik}
             otoDon={tercih.otoDon}
             iz={tercih.iz}
+            golge={tercih.golge}
             tema={etkinTema}
             secili={secili}
             kasSec={setSecili}
@@ -229,12 +232,13 @@ export default function Studyo() {
         <button
           type="button"
           class="dugme ikincil"
+          aria-label="Önceki faz"
           onClick={() => {
             saat.git(oncekiSinir(fazlar, saat.t));
             setKare((k) => k + 1);
           }}
         >
-          ◀ Önceki faz
+          ◀ Önceki
         </button>
         <button
           type="button"
@@ -250,12 +254,13 @@ export default function Studyo() {
         <button
           type="button"
           class="dugme ikincil"
+          aria-label="Sonraki faz"
           onClick={() => {
             saat.git(sonrakiSinir(fazlar, saat.t));
             setKare((k) => k + 1);
           }}
         >
-          Sonraki faz ▶
+          Sonraki ▶
         </button>
       </div>
 
@@ -314,13 +319,25 @@ export default function Studyo() {
               aria-pressed={tercih.iz}
               onClick={() => tercihDegis({ iz: !tercih.iz })}
             >
-              Bar yolu
+              Hareket yolu
             </button>
           )}
+          <button
+            type="button"
+            class={`dugme kucuk${tercih.golge ? ' secili' : ''}`}
+            aria-pressed={tercih.golge}
+            onClick={() => tercihDegis({ golge: !tercih.golge })}
+          >
+            Gölge poz
+          </button>
         </div>
       )}
       {anim && (
-        <p class="soluk kucuk-yazi">Sahneyi parmakla ya da fareyle sürükleyip her açıdan bak.</p>
+        <p class="soluk kucuk-yazi">
+          {tercih.golge
+            ? 'Mavi gölge başlangıç, mor gölge bitiş pozu.'
+            : 'Sahneyi parmakla ya da fareyle sürükleyip her açıdan bak.'}
+        </p>
       )}
 
       <div class="kartlar">
