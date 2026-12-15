@@ -413,7 +413,8 @@ export default function Sahne(p: SahneOzellik) {
           golgeler = new THREE.Group();
           for (const [oran, renk] of [
             [0, 0x38bdf8],
-            [1, 0xa78bfa],
+            // Surekli dongude uc poz fazin ceyregidir (karsi adim).
+            [anim.dongu ? 0.25 : 1, 0xa78bfa],
           ] as const) {
             const poz = anim.poz(fazParametresi(anim, faz, oran), dinlenme);
             pozUygula(coz(poz, dinlenme), poz);
@@ -510,7 +511,8 @@ export default function Sahne(p: SahneOzellik) {
         let sonId = '';
         const dongu = (simdi: number) => {
           kare = requestAnimationFrame(dongu);
-          const dt = Math.min((simdi - onceki) / 1000, 0.1);
+          // Yavas cizen cihazda da sayac gercek zamani izler; sekme donusunde en cok 1 sn atlar.
+          const dt = Math.min((simdi - onceki) / 1000, 1);
           onceki = simdi;
           const s = durum.current;
           if (s.anim.id !== sonId) {

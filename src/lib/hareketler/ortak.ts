@@ -227,3 +227,34 @@ export const dambillar = (c: Cozum): EkipmanParcasi[] => [
   { tur: 'dambil', merkez: c.avuc.l, yon: c.elEksen.l },
   { tur: 'dambil', merkez: c.avuc.r, yon: c.elEksen.r },
 ];
+
+/** Minder: ust yuzu yerden 2.4 cm. */
+export const MINDER_Y = 0.024;
+export const minder = (z: number, boy: number, en = 0.7, x = 0): EkipmanParcasi =>
+  kutu([x, MINDER_Y / 2, z], [en, MINDER_Y, boy]);
+
+/** Topugu kalkmis ayak: ayak onu yerde `z`de kalir, bilek onun cevresinde doner. */
+export function burundaAyak(
+  d: Dinlenme,
+  o: { x: number; z: number; aci: number; diz: V3; yer?: number; egim?: number },
+): AyakHedefi {
+  const fark = cikar(d.ball_l, d.foot_l);
+  const egim = o.egim ?? 0;
+  const duz: V3 = [o.x, (o.yer ?? 0) + d.foot_l[1], o.z];
+  const kok = topla(duz, dondur(qEksen([1, 0, 0], egim), fark));
+  return {
+    bilek: cikar(kok, dondur(qEksen([1, 0, 0], egim + o.aci), fark)),
+    aci: [egim + o.aci, 0, 0],
+    diz: o.diz,
+    parmakAci: [egim, 0, 0],
+  };
+}
+
+/** Yere ya da duvara duz dayanan acik el. */
+export const acikEl = (bilek: V3, parmak: V3, basparmak: V3, dirsek: V3): ElHedefi => ({
+  bilek,
+  parmak,
+  basparmak,
+  dirsek,
+});
+export const ACIK_ELLER = { kavrama: 0, kavramaEl: { l: 0, r: 0 } } as const;

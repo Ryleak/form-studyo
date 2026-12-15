@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lazy, Suspense } from 'preact/compat';
-import { NEFES_ETIKETLERI, ozetTemiz } from '../lib/hareket';
+import { NEFES_ETIKETLERI, SAKIN_NEFES_ETIKETLERI, ozetTemiz } from '../lib/hareket';
 import {
   ANIMASYONLAR,
   HAREKETLER,
+  ISINMALAR,
+  SOGUMALAR,
   anaKimlik,
   animasyonBul,
   hareketBul,
   hashtenKimlik,
+  hashtenSira,
+  siraBul,
   yonler,
 } from '../lib/hareketler/index';
 import { HAREKET_ILETISI, gomuluTema } from '../lib/gomulu';
 import { Saat } from '../lib/saat';
 import { type Tercih, VARSAYILAN, tercihOku, tercihYaz } from '../lib/tercih';
 import { fazBaslangici, oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from '../lib/zaman';
+import { adimAdi, kalanYazi } from '../lib/sira';
+import { SIRALAR, type Sira } from '../veri/isinmaMetin';
 import { type KasId, calisanKaslar, kasAdi } from '../veri/kaslar';
 import type { KameraAcisi } from './Sahne';
 
@@ -37,7 +43,12 @@ function temaUygula(tema: Tercih['tema']) {
 }
 
 export default function Studyo() {
-  const [id, setId] = useState(() => hashtenKimlik(location.hash) ?? VARSAYILAN_ID);
+  const [sira, setSira] = useState<Sira | null>(() => hashtenSira(location.hash) ?? null);
+  const [adim, setAdim] = useState(0);
+  const [bitti, setBitti] = useState(false);
+  const [id, setId] = useState(
+    () => sira?.adimlar[0]?.id ?? (hashtenKimlik(location.hash) || VARSAYILAN_ID),
+  );
   const [gomulu] = useState(() => gomuluTema(location.search));
   const [tercih, setTercih] = useState<Tercih>(VARSAYILAN);
   const [etkinTema, setEtkinTema] = useState('acik');
@@ -53,11 +64,14 @@ export default function Studyo() {
     setTercih(t);
     saat.hiz = t.hiz;
     setEtkinTema(temaUygula(gomulu ?? t.tema));
-    const ilk = hashtenKimlik(location.hash);
-    if (ilk) setId(ilk);
     const degisti = () => {
+      const s = hashtenSira(location.hash);
+      if (s) return siraBaslat(s, 0);
       const yeni = hashtenKimlik(location.hash);
-      if (yeni) setId(yeni);
+      if (yeni) {
+        setSira(null);
+        setId(yeni);
+      }
     };
     window.addEventListener('hashchange', degisti);
     return () => window.removeEventListener('hashchange', degisti);
@@ -68,6 +82,46 @@ export default function Studyo() {
     if (gomulu && window.parent !== window)
       window.parent.postMessage({ tur: HAREKET_ILETISI, id: anaKimlik(id) }, location.origin);
   }, [id]);
+
+  // Sirada saat gercek zamanlidir; adimin suresi dolunca siradaki hareket acilir.
+  useEffect(() => {
+    saat.hiz = sira ? 1 : tercih.hiz;
+    if (!sira) return;
+    const zaman = setInterval(() => {
+      const a = sira.adimlar[adim];
+      if (!a || !saat.oynuyor || saat.t < a.sn) return;
+      if (adim + 1 < sira.adimlar.length) siraBaslat(sira, adim + 1);
+      else {
+        saat.oynuyor = false;
+        setBitti(true);
+      }
+    }, 80);
+    return () => clearInterval(zaman);
+  }, [sira, adim]);
+
+  // Sira surerken telefon ekrani kararirsa sayac durur; destekleyen tarayicida ekran acik kalir.
+  useEffect(() => {
+    if (!sira || bitti || !('wakeLock' in navigator)) return;
+    let kilit: WakeLockSentinel | null = null;
+    let birakildi = false;
+    const al = () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.wakeLock.request('screen').then(
+        (k) => {
+          if (birakildi) void k.release();
+          else kilit = k;
+        },
+        () => undefined,
+      );
+    };
+    al();
+    document.addEventListener('visibilitychange', al);
+    return () => {
+      birakildi = true;
+      document.removeEventListener('visibilitychange', al);
+      void kilit?.release();
+    };
+  }, [sira, bitti]);
 
   // Arayuz yaklasik 12 kez/sn tazelenir; animasyon kendi dongusundedir.
   useEffect(() => {
@@ -87,11 +141,30 @@ export default function Studyo() {
     const t = { ...tercih, ...yeni };
     setTercih(t);
     tercihYaz(t);
-    saat.hiz = t.hiz;
+    if (!sira) saat.hiz = t.hiz;
     if (yeni.tema) setEtkinTema(temaUygula(t.tema));
   };
 
+  function siraBaslat(s: Sira, i: number) {
+    const a = s.adimlar[i];
+    if (!a) return;
+    saat.sifirla();
+    saat.oynuyor = true;
+    setSira(s);
+    setAdim(i);
+    setBitti(false);
+    setId(a.id);
+    setSecili(null);
+  }
+
   const hareketSec = (yeni: string) => {
+    const s = siraBul(yeni);
+    if (s) {
+      siraBaslat(s, 0);
+      history.replaceState(null, '', `#${yeni}`);
+      return;
+    }
+    setSira(null);
     saat.sifirla();
     saat.oynuyor = true;
     setId(yeni);
@@ -135,10 +208,31 @@ export default function Studyo() {
       <label class="secim">
         <span class="gizli">Hareket</span>
         <select
-          value={anaKimlik(id)}
+          value={sira?.id ?? anaKimlik(id)}
           onChange={(e) => hareketSec((e.target as HTMLSelectElement).value)}
         >
-          <optgroup label="Animasyonu hazır">
+          <optgroup label="Hazır sıra">
+            {SIRALAR.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.ad}
+              </option>
+            ))}
+          </optgroup>
+          {(
+            [
+              ['Isınma', ISINMALAR],
+              ['Soğuma ve esnetme', SOGUMALAR],
+            ] as const
+          ).map(([baslik, liste]) => (
+            <optgroup key={baslik} label={baslik}>
+              {liste.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.ad}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+          <optgroup label="Ağırlık hareketleri">
             {hazirlar.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.ad}
@@ -157,12 +251,43 @@ export default function Studyo() {
         </select>
       </label>
 
+      {sira && (
+        <section class="kutu sira" aria-label={sira.ad}>
+          <button
+            type="button"
+            class="dugme ikincil"
+            aria-label="Önceki hareket"
+            disabled={adim === 0}
+            onClick={() => siraBaslat(sira, adim - 1)}
+          >
+            ◀
+          </button>
+          <p aria-live="polite">
+            <strong>{bitti ? 'Sıra bitti' : kalanYazi(sira, adim, saat.t)}</strong>
+            <span class="soluk">
+              {adim + 1}/{sira.adimlar.length}
+              {metin.yon ? ` · ${metin.yon}` : ''}
+            </span>
+          </p>
+          <button
+            type="button"
+            class="dugme ikincil"
+            aria-label="Sonraki hareket"
+            disabled={adim + 1 >= sira.adimlar.length}
+            onClick={() => siraBaslat(sira, adim + 1)}
+          >
+            ▶
+          </button>
+        </section>
+      )}
+
       <section class="baslik">
         <h2>{metin.ad}</h2>
         <p class="soluk">
-          {ozetTemiz(metin.ozet)} · Tekrar süresi {toplam.toLocaleString('tr-TR')} sn
+          {ozetTemiz(metin.ozet)}
+          {!metin.bolum && ` · Tekrar süresi ${toplam.toLocaleString('tr-TR')} sn`}
         </p>
-        {yonler(id).length > 0 && (
+        {!sira && yonler(id).length > 0 && (
           <div class="grup" role="group" aria-label="Yön">
             {yonler(id).map((y) => (
               <button
@@ -213,13 +338,19 @@ export default function Studyo() {
             <>
               <strong>{kasAdi(secili)}</strong>{' '}
               {kaslar.birincil.includes(secili)
-                ? 'bu harekette ana kas.'
+                ? metin.esneme
+                  ? 'bu esnetmede asıl gerilen kas.'
+                  : 'bu harekette ana kas.'
                 : kaslar.yardimci.includes(secili)
-                  ? 'bu harekette yardımcı kas.'
-                  : 'bu harekette asıl çalışan kas değil.'}
+                  ? metin.esneme
+                    ? 'bu esnetmede biraz gerilir.'
+                    : 'bu harekette yardımcı kas.'
+                  : metin.esneme
+                    ? 'bu esnetmenin hedefi değil.'
+                    : 'bu harekette asıl çalışan kas değil.'}
             </>
           ) : (
-            'Kırmızı ana kas, turuncu yardımcı kas. Adını görmek için kasa dokun.'
+            `${metin.esneme ? 'Kırmızı asıl gerilen, turuncu biraz gerilen kas.' : 'Kırmızı ana kas, turuncu yardımcı kas.'} Adını görmek için kasa dokun.`
           )}
         </p>
       )}
@@ -251,7 +382,9 @@ export default function Studyo() {
             <span class="simdi-sayac">{z.kalan.toFixed(1)} sn</span>
           </div>
           <div class="simdi-nefes">
-            <span class="rozet">{NEFES_ETIKETLERI[faz.nefes]}</span>
+            <span class="rozet">
+              {(metin.bolum ? SAKIN_NEFES_ETIKETLERI : NEFES_ETIKETLERI)[faz.nefes]}
+            </span>
             <span class="soluk">Tekrar {z.tekrar + 1}</span>
           </div>
           <p>{faz.ipucu}</p>
@@ -295,26 +428,53 @@ export default function Studyo() {
       </div>
 
       <div class="kontroller">
-        <button type="button" class="dugme ikincil" onClick={() => fazaGit(0)}>
-          Başlangıç pozu
-        </button>
-        <button type="button" class="dugme ikincil" onClick={() => fazaGit(bitisIndeks)}>
-          Bitiş pozu
-        </button>
-        <div class="grup" role="group" aria-label="Hız">
-          {HIZLAR.map((h) => (
-            <button
-              type="button"
-              key={h}
-              class={`dugme kucuk${tercih.hiz === h ? ' secili' : ''}`}
-              aria-pressed={tercih.hiz === h}
-              onClick={() => tercihDegis({ hiz: h })}
-            >
-              {h === 1 ? '1×' : `${h.toLocaleString('tr-TR')}×`}
+        {!anim?.dongu && (
+          <>
+            <button type="button" class="dugme ikincil" onClick={() => fazaGit(0)}>
+              Başlangıç pozu
             </button>
-          ))}
-        </div>
+            <button type="button" class="dugme ikincil" onClick={() => fazaGit(bitisIndeks)}>
+              Bitiş pozu
+            </button>
+          </>
+        )}
+        {!sira && (
+          <div class="grup" role="group" aria-label="Hız">
+            {HIZLAR.map((h) => (
+              <button
+                type="button"
+                key={h}
+                class={`dugme kucuk${tercih.hiz === h ? ' secili' : ''}`}
+                aria-pressed={tercih.hiz === h}
+                onClick={() => tercihDegis({ hiz: h })}
+              >
+                {h === 1 ? '1×' : `${h.toLocaleString('tr-TR')}×`}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {sira && (
+        <section class="kutu">
+          <h3>{sira.ad}</h3>
+          <ol class="sira-liste">
+            {sira.adimlar.map((a, i) => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  class={`dugme kucuk${i === adim ? ' secili' : ''}`}
+                  aria-current={i === adim ? 'step' : undefined}
+                  onClick={() => siraBaslat(sira, i)}
+                >
+                  <span>{adimAdi(a.id)}</span>
+                  <span>{a.sn >= 120 ? `${a.sn / 60} dk` : `${Math.round(a.sn)} sn`}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {anim && (
         <div class="kontroller">
@@ -365,7 +525,9 @@ export default function Studyo() {
       {anim && (
         <p class="soluk kucuk-yazi">
           {tercih.golge
-            ? 'Mavi gölge başlangıç, mor gölge bitiş pozu.'
+            ? anim.dongu
+              ? 'Mavi ve mor gölge birbirinin karşı adımı.'
+              : 'Mavi gölge başlangıç, mor gölge bitiş pozu.'
             : 'Sahneyi parmakla ya da fareyle sürükleyip her açıdan bak.'}
         </p>
       )}
@@ -374,11 +536,11 @@ export default function Studyo() {
         {anim && (
           <>
             <section class="kutu">
-              <h3>Başlangıç pozisyonu</h3>
+              <h3>{anim.dongu ? 'Duruş' : 'Başlangıç pozisyonu'}</h3>
               <p>{anim.baslangic}</p>
             </section>
             <section class="kutu">
-              <h3>Bitiş pozisyonu</h3>
+              <h3>{anim.dongu ? 'Adım' : 'Bitiş pozisyonu'}</h3>
               <p>{anim.bitis}</p>
             </section>
           </>
@@ -387,8 +549,9 @@ export default function Studyo() {
           <h3>Nefes</h3>
           <p>{metin.nefes}</p>
           <p class="soluk kucuk-yazi">
-            Halka rengi: mavi burundan al, sarı tut (karın 360° kilitli), yeşil dudaktan “tıssss”
-            ver.
+            {metin.bolum
+              ? 'Halka rengi: mavi burundan al, sarı kısa dur, yeşil yavaşça ver.'
+              : 'Halka rengi: mavi burundan al, sarı tut (karın 360° kilitli), yeşil dudaktan “tıssss” ver.'}
           </p>
         </section>
         <section class="kutu">
@@ -404,12 +567,20 @@ export default function Studyo() {
           <p>{metin.form}</p>
         </section>
         <section class="kutu">
-          <h3>Çalışan kaslar</h3>
+          <h3>{metin.esneme ? 'Gerilen kaslar' : 'Çalışan kaslar'}</h3>
           {(['birincil', 'yardimci'] as const)
             .filter((tur) => kaslar[tur].length > 0)
             .map((tur) => (
               <div key={tur}>
-                <p class={`kas ${tur}`}>{tur === 'birincil' ? 'Ana' : 'Yardımcı'}</p>
+                <p class={`kas ${tur}`}>
+                  {metin.esneme
+                    ? tur === 'birincil'
+                      ? 'Asıl gerilen'
+                      : 'Biraz gerilen'
+                    : tur === 'birincil'
+                      ? 'Ana'
+                      : 'Yardımcı'}
+                </p>
                 <div class="kas-liste">
                   {kaslar[tur].map((k) => (
                     <button

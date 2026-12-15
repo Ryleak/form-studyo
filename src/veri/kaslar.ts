@@ -194,6 +194,65 @@ const AYRINTI: Readonly<Record<string, CalisanKaslar>> = {
     ],
     taraf: 'r',
   },
+  cross_trainer: {
+    birincil: ['vastus_lateralis', 'vastus_medialis', 'vastus_intermedius', 'kalca_buyuk'],
+    yardimci: ['rektus_femoris', 'biceps_femoris', 'semitendinosus', 'semimembranosus', 'baldir'],
+  },
+  bacak_savurma: {
+    birincil: ['kalca_bukucu', 'kalca_buyuk'],
+    yardimci: ['rektus_femoris', 'tfl', 'biceps_femoris', 'semitendinosus', 'semimembranosus'],
+    taraf: 'l',
+  },
+  donuslu_hamle: {
+    birincil: ['kalca_buyuk', 'vastus_lateralis', 'vastus_medialis', 'vastus_intermedius'],
+    yardimci: ['adduktor_magnus', 'kalca_orta', 'karin_dis_oblik', 'karin_ic_oblik', 'romboid'],
+  },
+  kalca_koprusu: {
+    birincil: ['kalca_buyuk'],
+    yardimci: ['biceps_femoris', 'semitendinosus', 'semimembranosus', 'kalca_orta', 'karin_duz'],
+  },
+  hip_hinge: {
+    birincil: ['kalca_buyuk', 'biceps_femoris', 'semitendinosus', 'semimembranosus'],
+    yardimci: ['bel', 'adduktor_magnus'],
+  },
+  kedi_deve: {
+    birincil: ['bel', 'karin_duz'],
+    yardimci: ['serratus', 'karin_dis_oblik', 'karin_ic_oblik'],
+  },
+  gogus_acma: {
+    birincil: ['karin_dis_oblik', 'karin_ic_oblik'],
+    yardimci: ['omuz_arka', 'romboid', 'trapez_orta'],
+  },
+  bant_dis_rotasyon: {
+    birincil: ['infraspinatus'],
+    yardimci: ['omuz_arka', 'trapez_orta', 'romboid'],
+  },
+  kurek_sinavi: { birincil: ['serratus'], yardimci: ['gogus_kucuk', 'karin_duz', 'gogus'] },
+  egimli_yuruyus: {
+    birincil: ['kalca_buyuk', 'baldir', 'soleus'],
+    yardimci: [
+      'vastus_lateralis',
+      'vastus_medialis',
+      'vastus_intermedius',
+      'biceps_femoris',
+      'semitendinosus',
+      'semimembranosus',
+      'tibialis',
+    ],
+  },
+  esneme_kalca_bukucu: {
+    birincil: ['kalca_bukucu', 'rektus_femoris'],
+    yardimci: ['tfl', 'sartorius'],
+    taraf: 'l',
+  },
+  esneme_arka_bacak: {
+    birincil: ['biceps_femoris', 'semitendinosus', 'semimembranosus'],
+    yardimci: ['baldir'],
+    taraf: 'l',
+  },
+  esneme_kalca: { birincil: ['kalca_buyuk'], yardimci: ['kalca_orta'], taraf: 'l' },
+  esneme_gogus: { birincil: ['gogus', 'gogus_ust'], yardimci: ['gogus_kucuk', 'omuz_on'] },
+  esneme_kanat: { birincil: ['kanat', 'teres'], yardimci: ['triceps_uzun', 'bel'] },
   face_pull: {
     birincil: ['omuz_arka', 'trapez_orta', 'infraspinatus'],
     yardimci: ['romboid', 'trapez_alt', 'omuz_yan', 'biceps', 'brachialis'],
@@ -205,6 +264,10 @@ export function calisanKaslar(
 ): CalisanKaslar {
   const ozel = AYRINTI[metin.id];
   if (ozel) return ozel;
+  if (metin.id.endsWith('/sag')) {
+    const sol = calisanKaslar({ ...metin, id: metin.id.slice(0, -4) });
+    return sol.taraf ? { ...sol, taraf: 'r' } : sol;
+  }
   const birincil = [...new Set(metin.birincil.flatMap((g) => GRUP_KASLARI[g]))];
   const yardimci = [...new Set(metin.yardimci.flatMap((g) => GRUP_KASLARI[g]))].filter(
     (k) => !birincil.includes(k),

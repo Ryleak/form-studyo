@@ -19,7 +19,7 @@ Astro 7 (statik), Preact 11, TypeScript 6, three 0.187 (yerel paket), Vitest 5, 
 
 1. Uygulama kişisel veri toplamaz ve saklamaz; cihazda yalnız görünüm tercihleri durur. → ADR-0002
 2. Bütün depolama ve önbellek adları `form-studyo` önekini taşır; alan adı diğer projelerle ortaktır. → ADR-0002
-3. Hareket kimlikleri life-app `HAREKETLER_3D` kimlikleriyle aynıdır ve değişmez; `#<hareket-id>` adresi her zaman o hareketi açar. → ADR-0004
+3. Ağırlık hareketlerinin kimlikleri life-app `HAREKETLER_3D` kimlikleriyle aynıdır; ısınma ve soğuma kimlikleri bu uygulamaya aittir. Hiçbiri değişmez; `#<hareket-id>` adresi her zaman o hareketi açar. → ADR-0004, ADR-0008
 
 **Model ve animasyon (ADR-0003, ADR-0005)** 4. Repoya giren her model, doku ve animasyon ya kendi ürettiğimizdir ya da CC0, CC BY veya CC BY-SA lisanslıdır; kaynağı `docs/varliklar.md`'de, atıf isteyeninki uygulamada da görünür. → ADR-0005 5. Animasyon hedef noktalarla tanımlanır (leğen, ayak, el); kol ve bacak IK ile çözülür. Yere basan ayak ve ekipmanı tutan el bir faz boyunca yerinden kaymaz. 6. Faz süreleri ve nefes yalnız hareket verisinden gelir; ekran ile animasyon aynı zaman çizelgesini kullanır.
 
@@ -29,7 +29,7 @@ Astro 7 (statik), Preact 11, TypeScript 6, three 0.187 (yerel paket), Vitest 5, 
 
 - Kod adları ve yorumlar Türkçe (ASCII); arayüz metni sade Türkçe.
 - İş mantığı (zaman çizelgesi, IK, poz hedefleri) `src/lib/` altında saf fonksiyon ve testli; three'ye bağlı kod yalnız `src/uygulama/Sahne.tsx` ve `src/uygulama/sporcu.ts` içinde.
-- Her hareket `src/lib/hareketler/<id>.ts` dosyasıdır: anahtar pozlar ve hedef fonksiyonu. Metin (form, nefes, hatalar, fazlar) `src/veri/hareketMetin.ts`'tedir.
+- Her hareket `src/lib/hareketler/<id>.ts` dosyasıdır: anahtar pozlar ve hedef fonksiyonu. Metin (form, nefes, hatalar, fazlar) `src/veri/hareketMetin.ts`'te, ısınma ve soğumanınki `src/veri/isinmaMetin.ts`'tedir. Tek yanlı hareket sol yan için yazılır; sağ yanı `sagYan()` üretir.
 - Elin ekipmanı tutuşu `kavra()` ile çözülür: avuç tam saptadır, bilek ön kolun devamındadır.
 - Kas kimlikleri `src/veri/kaslar.ts`'tedir; sırası modelle aynıdır, değişmez. Model `araclar/model/` ile üretilir.
 - Her iç bağlantı `yol()` ile yazılır (site alt klasörde yayımlanır).

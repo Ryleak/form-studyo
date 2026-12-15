@@ -5,7 +5,10 @@ import { DINLENME_ORNEK } from '../dinlenme';
 import { type V3, birim, cikar, nokta, uzaklik } from '../vektor';
 import {
   ANIMASYONLAR,
+  EK_ANIMASYONLAR,
   HAREKETLER,
+  ISINMALAR,
+  SOGUMALAR,
   YON_ANIMASYONLARI,
   anaKimlik,
   hareketBul,
@@ -48,6 +51,12 @@ describe('hareket kimlikleri', () => {
   it('her hareketin animasyonu var', () => {
     expect(Object.keys(ANIMASYONLAR).sort()).toEqual([...LIFE_APP_KIMLIKLERI].sort());
   });
+  it('isinma ve soguma kimlikleri life-app kimlikleriyle cakismaz, hepsinin animasyonu var', () => {
+    const ekler = [...ISINMALAR, ...SOGUMALAR].map((h) => h.id);
+    expect(ekler).toHaveLength(15);
+    expect(Object.keys(EK_ANIMASYONLAR).sort()).toEqual([...ekler].sort());
+    for (const id of ekler) expect(LIFE_APP_KIMLIKLERI).not.toContain(id);
+  });
   it('hash yalniz bilinen kimligi kabul eder', () => {
     expect(hashtenKimlik('#rdl')).toBe('rdl');
     expect(hashtenKimlik('#<script>')).toBe('');
@@ -63,58 +72,60 @@ describe('hareket kimlikleri', () => {
     ]);
     expect(yonler('rdl')).toEqual([]);
     for (const id of Object.keys(YON_ANIMASYONLARI))
-      expect(LIFE_APP_KIMLIKLERI).toContain(anaKimlik(id));
+      expect([...LIFE_APP_KIMLIKLERI, ...Object.keys(EK_ANIMASYONLAR)]).toContain(anaKimlik(id));
   });
 });
 
 const aci = (a: V3, b: V3) =>
   (Math.acos(Math.max(-1, Math.min(1, nokta(birim(a), birim(b))))) * 180) / Math.PI;
 
-describe.each([...Object.values(ANIMASYONLAR), ...Object.values(YON_ANIMASYONLARI)])(
-  '$id animasyonu',
-  (anim) => {
-    it('bilek kirilmaz: avuc on kolun devaminda kalir', () => {
-      for (const f of hareketBul(anim.id)?.fazlar ?? []) {
-        for (const oran of [0, 0.5, 1]) {
-          const poz = anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK);
-          const c = coz(poz, DINLENME_ORNEK);
-          for (const t of ['l', 'r'] as const) {
-            if (poz.kavramaEl?.[t] === 0) continue; // sehpaya dayanan acik el
-            const onKol = cikar(c.eklem[`hand_${t}`], c.eklem[`lowerarm_${t}`]);
-            expect(aci(onKol, cikar(c.avuc[t], c.eklem[`hand_${t}`])), t).toBeLessThan(45);
-          }
+describe.each([
+  ...Object.values(ANIMASYONLAR),
+  ...Object.values(EK_ANIMASYONLAR),
+  ...Object.values(YON_ANIMASYONLARI),
+])('$id animasyonu', (anim) => {
+  it('bilek kirilmaz: avuc on kolun devaminda kalir', () => {
+    for (const f of hareketBul(anim.id)?.fazlar ?? []) {
+      for (const oran of [0, 0.5, 1]) {
+        const poz = anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK);
+        const c = coz(poz, DINLENME_ORNEK);
+        for (const t of ['l', 'r'] as const) {
+          if (poz.kavramaEl?.[t] === 0) continue; // sehpaya dayanan acik el
+          const onKol = cikar(c.eklem[`hand_${t}`], c.eklem[`lowerarm_${t}`]);
+          expect(aci(onKol, cikar(c.avuc[t], c.eklem[`hand_${t}`])), t).toBeLessThan(45);
         }
       }
-    });
-    const metin = hareketBul(anim.id);
-    it('metni ve butun faz pozlari var', () => {
-      expect(metin).toBeDefined();
-      for (const f of metin?.fazlar ?? []) {
-        expect(anim.anahtarPozlar[f.bas]).toBeDefined();
-        expect(anim.anahtarPozlar[f.bitis]).toBeDefined();
-      }
-    });
-    it('ayaklar yerde sabit, eller ve ayaklar hedefe ulasir', () => {
-      const fazlar = metin?.fazlar ?? [];
-      let ilk: Record<'l' | 'r', readonly [number, number, number]> | null = null;
-      for (const f of fazlar) {
-        for (const oran of [0, 0.25, 0.5, 0.75, 1]) {
-          const c = coz(anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK), DINLENME_ORNEK);
-          expect(c.kalan.ayak.l).toBeLessThan(0.005);
-          expect(c.kalan.el.l).toBeLessThan(0.01);
-          expect(c.kalan.el.r).toBeLessThan(0.01);
-          ilk ??= { l: c.eklem.foot_l, r: c.eklem.foot_r };
-          if (anim.ayakSabit !== false) {
-            expect(uzaklik(c.eklem.foot_l, ilk.l)).toBeLessThan(0.002);
-            expect(uzaklik(c.eklem.foot_r, ilk.r)).toBeLessThan(0.002);
-          }
-          // Hicbir eklem yerin altina girmez
-          for (const p of Object.values(c.eklem)) expect(p[1]).toBeGreaterThan(-0.01);
+    }
+  });
+  const metin = hareketBul(anim.id);
+  it('metni ve butun faz pozlari var', () => {
+    expect(metin).toBeDefined();
+    for (const f of metin?.fazlar ?? []) {
+      expect(anim.anahtarPozlar[f.bas]).toBeDefined();
+      expect(anim.anahtarPozlar[f.bitis]).toBeDefined();
+    }
+  });
+  it('ayaklar yerde sabit, eller ve ayaklar hedefe ulasir', () => {
+    const fazlar = metin?.fazlar ?? [];
+    let ilk: Record<'l' | 'r', readonly [number, number, number]> | null = null;
+    for (const f of fazlar) {
+      for (const oran of [0, 0.25, 0.5, 0.75, 1]) {
+        const c = coz(anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK), DINLENME_ORNEK);
+        expect(c.kalan.ayak.l).toBeLessThan(0.005);
+        expect(c.kalan.ayak.r).toBeLessThan(0.005);
+        expect(c.kalan.el.l).toBeLessThan(0.01);
+        expect(c.kalan.el.r).toBeLessThan(0.01);
+        ilk ??= { l: c.eklem.foot_l, r: c.eklem.foot_r };
+        if (anim.ayakSabit !== false) {
+          expect(uzaklik(c.eklem.foot_l, ilk.l)).toBeLessThan(0.002);
+          expect(uzaklik(c.eklem.foot_r, ilk.r)).toBeLessThan(0.002);
         }
+        // Hicbir eklem yerin altina girmez
+        for (const p of Object.values(c.eklem)) expect(p[1]).toBeGreaterThan(-0.01);
       }
-    });
-  },
-);
+    }
+  });
+});
 
 describe('poz ayrintilari', () => {
   it('rdl: ayakta kalca ayak bileginin ustunde, bar yolu dikeye yakin', () => {
@@ -205,6 +216,33 @@ describe('poz ayrintilari', () => {
       const dik = Math.sqrt(nokta(el, el) - boyunca * boyunca);
       expect(dik, id).toBeGreaterThan(0.13);
     }
+  });
+  it('yuruyus: ayak banda girmez, her an en az bir ayak basar, dongu bastan baglanir', () => {
+    const anim = EK_ANIMASYONLAR.egimli_yuruyus;
+    if (!anim) throw new Error('egimli_yuruyus yok');
+    const an = (a: number) => coz(anim.poz({ a }, DINLENME_ORNEK), DINLENME_ORNEK);
+    const yukseklik = (p: V3) => p[1] - (0.16 + p[2] * 0.08);
+    for (let i = 0; i < 48; i++) {
+      const c = an((i / 48) * 2 * Math.PI);
+      const l = yukseklik(c.eklem.ball_l);
+      const r = yukseklik(c.eklem.ball_r);
+      expect(Math.min(l, r), `${i}`).toBeGreaterThan(-0.005);
+      expect(Math.min(l, r), `${i}`).toBeLessThan(0.035);
+      expect(c.kalan.ayak.l, `${i}`).toBeLessThan(0.005);
+    }
+    expect(uzaklik(an(0).eklem.foot_l, an(4 * Math.PI).eklem.foot_l)).toBeLessThan(0.001);
+  });
+  it('yerde duran diz ve omuz yerinden oynamaz', () => {
+    const fark = (id: string, a: string, b: string, e: 'calf_l' | 'foot_l') => {
+      const anim = EK_ANIMASYONLAR[id];
+      const c = [a, b].map((k) =>
+        coz(anim?.poz(anim.anahtarPozlar[k] ?? {}, DINLENME_ORNEK) as Poz, DINLENME_ORNEK),
+      );
+      return uzaklik((c[0] as Cozum).eklem[e], (c[1] as Cozum).eklem[e]);
+    };
+    expect(fark('kedi_deve', 'deve', 'kedi', 'calf_l')).toBeLessThan(0.01);
+    expect(fark('esneme_kalca_bukucu', 'bas', 'gergin', 'calf_l')).toBeLessThan(0.01);
+    expect(fark('esneme_kanat', 'bas', 'gergin', 'calf_l')).toBeLessThan(0.03);
   });
   it('pull-up: altta kol acik, ustte omuz bara yakin', () => {
     const a = cozum('pullup', 'low');

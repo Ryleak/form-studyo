@@ -432,3 +432,45 @@ export function uzuvBoyu(d: Dinlenme, uzuv: 'kol' | 'bacak', t: Taraf = 'l'): nu
 export const kemikDonusu = (c: Cozum, kemik: Kemik): Q => c.donus[kemik] ?? BIRIM_Q;
 export const yonAcisi = (a: V3, b: V3): number =>
   Math.acos(Math.min(1, Math.max(-1, nokta(birim(a), birim(b)))));
+
+const karsiAd = (ad: string): string =>
+  ad.endsWith('_l') ? `${ad.slice(0, -1)}r` : ad.endsWith('_r') ? `${ad.slice(0, -1)}l` : ad;
+
+function kayitAynala<T>(kayit: Readonly<Record<string, T>>, f: (x: T) => T): Record<string, T> {
+  return Object.fromEntries(Object.entries(kayit).map(([ad, x]) => [karsiAd(ad), f(x)]));
+}
+
+/** Pozun ayna goruntusu: sol yan icin yazilan hareketin sag yani. */
+export function pozAynala(p: Poz): Poz {
+  const aci = (v: V3): V3 => [v[0], -v[1], -v[2]];
+  return {
+    legen: aynala(p.legen),
+    legenAci: aci(p.legenAci),
+    govdeAci: aci(p.govdeAci),
+    basAci: aci(p.basAci),
+    kurek: p.kurek,
+    el: { l: elAynala(p.el.r), r: elAynala(p.el.l) },
+    ayak: { l: ayakAynala(p.ayak.r), r: ayakAynala(p.ayak.l) },
+    kavrama: p.kavrama,
+    ...(p.kavramaEl && {
+      kavramaEl: { l: p.kavramaEl.r ?? p.kavrama, r: p.kavramaEl.l ?? p.kavrama },
+    }),
+  };
+}
+
+/** Cozumun ayna goruntusu; model iki yana simetriktir. */
+export function cozumAynala(c: Cozum): Cozum {
+  const q = (x: Q): Q => [x[0], -x[1], -x[2], x[3]];
+  return {
+    legen: aynala(c.legen),
+    donus: kayitAynala(c.donus, q) as Cozum['donus'],
+    burulma: kayitAynala(c.burulma, q) as Cozum['burulma'],
+    eklem: kayitAynala(c.eklem, aynala) as Cozum['eklem'],
+    avuc: { l: aynala(c.avuc.r), r: aynala(c.avuc.l) },
+    elEksen: { l: aynala(c.elEksen.r), r: aynala(c.elEksen.l) },
+    kalan: {
+      el: { l: c.kalan.el.r, r: c.kalan.el.l },
+      ayak: { l: c.kalan.ayak.r, r: c.kalan.ayak.l },
+    },
+  };
+}

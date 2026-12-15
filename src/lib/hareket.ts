@@ -33,6 +33,10 @@ export interface HareketMetni {
   id: string;
   gunler: readonly GunKodu[];
   ad: string;
+  /** Agirlik disi hareket; bos ise agirlik hareketidir (ADR-0008). */
+  bolum?: 'isinma' | 'soguma';
+  /** Kas calismaz, gerilir: renk ve baslik yazilari buna gore degisir. */
+  esneme?: true;
   /** Iki yonlu makinede secim dugmesinin yazisi. */
   yon?: string;
   ozet: string;
@@ -67,6 +71,8 @@ export interface HareketAnimasyonu {
   kamera: { hedef: V3; uzaklik: number; genis?: number; sagdan?: true };
   /** Ayak yerde ya da sabit basamakta degilse (makine kolu, asili durus) false. */
   ayakSabit?: false;
+  /** Surekli dongu (yuruyus): faz sinirinda yavaslamaz. */
+  dongu?: true;
   baslangic: string;
   bitis: string;
 }
@@ -89,7 +95,7 @@ export function fazParametresi(anim: HareketAnimasyonu, faz: Faz, oran: number):
   const a = anim.anahtarPozlar[faz.bas];
   const b = anim.anahtarPozlar[faz.bitis];
   if (!a || !b) throw new Error(`${anim.id}: ${faz.bas}/${faz.bitis} anahtar pozu yok`);
-  return parametreAradeger(a, b, yumusat(oran));
+  return parametreAradeger(a, b, anim.dongu ? oran : yumusat(oran));
 }
 
 /** Ozet metnindeki eski tempo ekini atar; tempo fazlardan hesaplanir. */
@@ -113,4 +119,11 @@ export const NEFES_ETIKETLERI: Readonly<Record<NefesTipi, string>> = {
   in: 'Burundan al',
   hold: 'Tut, karın kilitli',
   out: 'Ver: “tıssss”',
+};
+
+/** Isinma ve esnetmede nefes rahattir; agirliktaki "tiss" ve karin kilidi yoktur. */
+export const SAKIN_NEFES_ETIKETLERI: Readonly<Record<NefesTipi, string>> = {
+  in: 'Burundan al',
+  hold: 'Kısa dur',
+  out: 'Yavaşça ver',
 };

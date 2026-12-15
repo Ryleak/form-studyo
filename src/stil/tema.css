@@ -135,6 +135,43 @@ h3 {
   border-radius: 12px;
   background: var(--yuz);
 }
+.sira {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sira p {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sira strong {
+  font-family: var(--font-baslik);
+  font-size: var(--y-xl);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.sira .dugme:disabled {
+  opacity: 0.35;
+}
+.sira-liste {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.sira-liste .dugme {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.sira-liste .dugme span:last-child {
+  white-space: nowrap;
+}
 .baslik p {
   font-size: var(--y-m);
   margin-top: 2px;
