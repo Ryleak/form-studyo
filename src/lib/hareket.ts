@@ -33,6 +33,8 @@ export interface HareketMetni {
   id: string;
   gunler: readonly GunKodu[];
   ad: string;
+  /** Iki yonlu makinede secim dugmesinin yazisi. */
+  yon?: string;
   ozet: string;
   tekrar: number;
   dinlenmeSn: number;

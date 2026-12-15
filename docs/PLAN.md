@@ -38,6 +38,7 @@ Hedef: Uygulama yayında; 5 ana hareket inandırıcı biçimde oynuyor.
 ## Faz 5: life-app içinde açılma
 
 - [x] Gömülü kip: başlıksız, life-app temasıyla; seçilen hareketi bildirir (ADR-0006)
+- [x] Hip Abduction sahnesinde içe sıkıştırma (adduction) yönü: `#hip_abduction/ice` (ADR-0007)
 
 ## Açık sorular
 
