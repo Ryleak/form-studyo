@@ -8,6 +8,7 @@ import {
   hareketBul,
   hashtenKimlik,
 } from '../lib/hareketler/index';
+import { HAREKET_ILETISI, gomuluTema } from '../lib/gomulu';
 import { Saat } from '../lib/saat';
 import { type Tercih, VARSAYILAN, tercihOku, tercihYaz } from '../lib/tercih';
 import { fazBaslangici, oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from '../lib/zaman';
@@ -34,7 +35,8 @@ function temaUygula(tema: Tercih['tema']) {
 }
 
 export default function Studyo() {
-  const [id, setId] = useState(VARSAYILAN_ID);
+  const [id, setId] = useState(() => hashtenKimlik(location.hash) ?? VARSAYILAN_ID);
+  const [gomulu] = useState(() => gomuluTema(location.search));
   const [tercih, setTercih] = useState<Tercih>(VARSAYILAN);
   const [etkinTema, setEtkinTema] = useState('acik');
   const [kamera, setKamera] = useState<KameraAcisi>('capraz');
@@ -48,7 +50,7 @@ export default function Studyo() {
     const t = tercihOku();
     setTercih(t);
     saat.hiz = t.hiz;
-    setEtkinTema(temaUygula(t.tema));
+    setEtkinTema(temaUygula(gomulu ?? t.tema));
     const ilk = hashtenKimlik(location.hash);
     if (ilk) setId(ilk);
     const degisti = () => {
@@ -58,6 +60,12 @@ export default function Studyo() {
     window.addEventListener('hashchange', degisti);
     return () => window.removeEventListener('hashchange', degisti);
   }, []);
+
+  // Gomuluyken ust sayfa hangi hareketin acik oldugunu bilir.
+  useEffect(() => {
+    if (gomulu && window.parent !== window)
+      window.parent.postMessage({ tur: HAREKET_ILETISI, id }, location.origin);
+  }, [id]);
 
   // Arayuz yaklasik 12 kez/sn tazelenir; animasyon kendi dongusundedir.
   useEffect(() => {
@@ -108,17 +116,19 @@ export default function Studyo() {
   const digerleri = HAREKETLER.filter((h) => !ANIMASYONLAR[h.id]);
 
   return (
-    <div class="studyo">
-      <header class="ust">
-        <h1>Form Stüdyosu</h1>
-        <button
-          type="button"
-          class="dugme ikincil"
-          onClick={() => tercihDegis({ tema: etkinTema === 'koyu' ? 'acik' : 'koyu' })}
-        >
-          {etkinTema === 'koyu' ? 'Açık tema' : 'Koyu tema'}
-        </button>
-      </header>
+    <div class={`studyo${gomulu ? ' gomulu' : ''}`}>
+      {!gomulu && (
+        <header class="ust">
+          <h1>Form Stüdyosu</h1>
+          <button
+            type="button"
+            class="dugme ikincil"
+            onClick={() => tercihDegis({ tema: etkinTema === 'koyu' ? 'acik' : 'koyu' })}
+          >
+            {etkinTema === 'koyu' ? 'Açık tema' : 'Koyu tema'}
+          </button>
+        </header>
+      )}
 
       <label class="secim">
         <span class="gizli">Hareket</span>
@@ -401,11 +411,15 @@ export default function Studyo() {
       </p>
       <p class="soluk kucuk-yazi alt-not">
         Kas modeli:{' '}
-        <a href="https://www.z-anatomy.com" rel="noopener">
+        <a href="https://www.z-anatomy.com" target="_blank" rel="noopener">
           Z-Anatomy
         </a>{' '}
         ve BodyParts3D (© The Database Center for Life Science) kaynağından uyarlandı,{' '}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr" rel="noopener license">
+        <a
+          href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr"
+          target="_blank"
+          rel="noopener license"
+        >
           CC BY-SA 4.0
         </a>
         .

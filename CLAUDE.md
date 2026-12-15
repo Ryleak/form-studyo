@@ -5,7 +5,7 @@ Yol haritası: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/adr/](docs/adr/RE
 
 ## 1. Amaç
 
-Spor hareketlerinin doğru yapılışını üç boyutlu animasyonla gösterir: başlangıç ve bitiş pozisyonu, her fazın kaç saniye sürdüğü, nefesin ne zaman alınıp verildiği, sık yapılan hatalar. life-app bu uygulamaya yalnız bağlantı verir.
+Spor hareketlerinin doğru yapılışını üç boyutlu animasyonla gösterir: başlangıç ve bitiş pozisyonu, her fazın kaç saniye sürdüğü, nefesin ne zaman alınıp verildiği, sık yapılan hatalar. life-app bu uygulamayı bağlantıyla ya da kendi içinde çerçevede açar (ADR-0006).
 
 Akış: hareket seçilir (`#<hareket-id>`) → tempo fazları sırayla oynar → kullanıcı durdurur, faz faz ilerler, sahneyi 360° döndürür.
 

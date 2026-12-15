@@ -35,7 +35,10 @@ Hedef: Uygulama yayında; 5 ana hareket inandırıcı biçimde oynuyor.
 
 Çıktı: 24 hareketin hepsi animasyonlu.
 
+## Faz 5: life-app içinde açılma
+
+- [x] Gömülü kip: başlıksız, life-app temasıyla; seçilen hareketi bildirir (ADR-0006)
+
 ## Açık sorular
 
 - Kod lisansı: repo herkese açık; açık kaynak lisansı (MIT vb.) eklensin mi?
-- life-app'ten bağlantı: life-app tarafında ayrı iş olarak yapılacak.
