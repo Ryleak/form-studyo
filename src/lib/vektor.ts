@@ -102,12 +102,7 @@ export function qKuresel(a: Q, b: Q, t: number): Q {
   const s = Math.sin(teta);
   const ka = Math.sin((1 - t) * teta) / s;
   const kb = Math.sin(t * teta) / s;
-  return [
-    a[0] * ka + bx * kb,
-    a[1] * ka + by * kb,
-    a[2] * ka + bz * kb,
-    a[3] * ka + bw * kb,
-  ];
+  return [a[0] * ka + bx * kb, a[1] * ka + by * kb, a[2] * ka + bz * kb, a[3] * ka + bw * kb];
 }
 
 /** Sutunlari (x, y, z) olan dik donme matrisinden kuaterniyon. */

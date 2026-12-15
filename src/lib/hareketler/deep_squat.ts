@@ -17,21 +17,29 @@ export const deepSquat: HareketAnimasyonu = {
   poz(p, d) {
     const derinlik = p['d'] ?? 0;
     const y0 = ayakY(d);
-    const govde = ara(0.1, 0.74, derinlik);
-    const ustKalcaY = y0 + Math.sqrt(bacakKirisi(d, 0.12) ** 2 - (AYAK_X - d.thigh_l[0]) ** 2);
-    const kalcaY = ara(ustKalcaY, 0.38, derinlik);
-    const legenY = kalcaY + (d.pelvis[1] - d.thigh_l[1]);
-
+    const govde = ara(0.1, 0.64, derinlik);
+    const kalcaYerel = cikar(d.thigh_l, d.pelvis);
+    const kiris = bacakKirisi(d, 0.14);
+    let legenZ = 0;
+    let legenY = d.pelvis[1];
+    let bar0: V3 = [0, 0, 0];
     const taslak = {
-      legen: [0, legenY, 0] as V3,
       legenAci: [govde, 0, 0] as V3,
       govdeAci: [govde, 0, 0] as V3,
-      basAci: [-govde * 0.55, 0, 0] as V3,
+      basAci: [-govde * 0.8, 0, 0] as V3,
       kurek: { yuk: 0.02, geri: 0.16 },
     };
-    // Bar ayak ortasinin dikey cizgisinde kalsin: legeni ileri/geri kaydir.
-    const bar0 = govdeNoktasi(govdeZinciri(taslak, d), taslak, BAR_YEREL);
-    const legen: V3 = [0, legenY, AYAK_ORTA_Z - bar0[2]];
+    // Bar ayak ortasinin dikey cizgisinde kalsin: legeni ileri/geri kaydir; ustte bacak neredeyse duz.
+    for (let i = 0; i < 3; i++) {
+      const dx = AYAK_X - kalcaYerel[0];
+      const dz = legenZ + kalcaYerel[2];
+      const ustKalcaY = y0 + Math.sqrt(kiris * kiris - dx * dx - dz * dz);
+      legenY = ara(ustKalcaY, 0.38, derinlik) - kalcaYerel[1];
+      const ara0 = { ...taslak, legen: [0, legenY, 0] as V3 };
+      bar0 = govdeNoktasi(govdeZinciri(ara0, d), ara0, BAR_YEREL);
+      legenZ = AYAK_ORTA_Z - bar0[2];
+    }
+    const legen: V3 = [0, legenY, legenZ];
     const govdeQ = qAci(taslak.govdeAci);
     const bar = topla(bar0, [0, 0, legen[2]]);
     const yerel = (v: V3) => dondur(govdeQ, v);
@@ -72,7 +80,7 @@ export const deepSquat: HareketAnimasyonu = {
       (c.avuc.l[2] + c.avuc.r[2]) / 2,
     ];
   },
-  kamera: { hedef: [0, 0.85, 0], uzaklik: 3.4 },
+  kamera: { hedef: [0, 0.85, 0], uzaklik: 2.9 },
   baslangic:
     'Ayaklar omuz genişliğinde, burunlar hafif dışarı. Bar üst sırtta (trapez), dirsekler aşağı, göğüs dik, bar ayak ortasının tam üstünde.',
   bitis:

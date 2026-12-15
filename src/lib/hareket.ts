@@ -68,7 +68,8 @@ export interface HareketAnimasyonu {
 }
 
 /** Yumusak gecis: hareket fazlarinda hizlanip yavaslar. */
-export const yumusat = (t: number): number => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(t, 0), 1));
+export const yumusat = (t: number): number =>
+  0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(t, 0), 1));
 
 export function parametreAradeger(a: Parametre, b: Parametre, t: number): Parametre {
   const sonuc: Record<string, number> = {};

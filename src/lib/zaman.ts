@@ -11,8 +11,7 @@ export interface ZamanDurumu {
   kalan: number;
 }
 
-export const toplamSure = (fazlar: readonly Faz[]): number =>
-  fazlar.reduce((t, f) => t + f.sn, 0);
+export const toplamSure = (fazlar: readonly Faz[]): number => fazlar.reduce((t, f) => t + f.sn, 0);
 
 /** i. fazin tekrar icindeki baslangic saniyesi. */
 export function fazBaslangici(fazlar: readonly Faz[], i: number): number {

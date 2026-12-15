@@ -32,8 +32,12 @@ export function omuz(
 
 /** Diz bukulme acisina gore kalca ile ayak bilegi arasi mesafe. */
 export function bacakKirisi(d: Dinlenme, dizBukulme: number): number {
-  const l1 = Math.hypot(...(d.thigh_l.map((v, i) => v - (d.calf_l[i] as number)) as [number, number, number]));
-  const l2 = Math.hypot(...(d.calf_l.map((v, i) => v - (d.foot_l[i] as number)) as [number, number, number]));
+  const l1 = Math.hypot(
+    ...(d.thigh_l.map((v, i) => v - (d.calf_l[i] as number)) as [number, number, number]),
+  );
+  const l2 = Math.hypot(
+    ...(d.calf_l.map((v, i) => v - (d.foot_l[i] as number)) as [number, number, number]),
+  );
   return Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(dizBukulme));
 }
 
