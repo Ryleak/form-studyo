@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lazy, Suspense } from 'preact/compat';
-import { KAS_ETIKETLERI, NEFES_ETIKETLERI, ozetTemiz } from '../lib/hareket';
+import { NEFES_ETIKETLERI, ozetTemiz } from '../lib/hareket';
 import {
   ANIMASYONLAR,
   HAREKETLER,
@@ -11,6 +11,7 @@ import {
 import { Saat } from '../lib/saat';
 import { type Tercih, tercihOku, tercihYaz } from '../lib/tercih';
 import { fazBaslangici, oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from '../lib/zaman';
+import { type KasId, calisanKaslar, kasAdi } from '../veri/kaslar';
 import type { KameraAcisi } from './Sahne';
 
 const Sahne = lazy(() => import('./Sahne'));
@@ -38,6 +39,7 @@ export default function Studyo() {
   const [etkinTema, setEtkinTema] = useState('acik');
   const [kamera, setKamera] = useState<KameraAcisi>('capraz');
   const [kameraTetik, setKameraTetik] = useState(0);
+  const [secili, setSecili] = useState<KasId | null>(null);
   const saat = useRef(new Saat()).current;
   const [, setKare] = useState(0);
 
@@ -65,6 +67,7 @@ export default function Studyo() {
 
   const metin = hareketBul(id) ?? (HAREKETLER[0] as NonNullable<ReturnType<typeof hareketBul>>);
   const anim = animasyonBul(id);
+  const kaslar = calisanKaslar(metin);
   const fazlar = metin.fazlar;
   const toplam = toplamSure(fazlar);
   const z = zamandaDurum(fazlar, saat.t);
@@ -82,6 +85,7 @@ export default function Studyo() {
     saat.sifirla();
     saat.oynuyor = true;
     setId(yeni);
+    setSecili(null);
     history.replaceState(null, '', `#${yeni}`);
   };
 
@@ -160,12 +164,31 @@ export default function Studyo() {
             otoDon={tercih.otoDon}
             iz={tercih.iz}
             tema={etkinTema}
+            secili={secili}
+            kasSec={setSecili}
           />
         </Suspense>
       ) : (
         <div class="kutu bilgi">
           Bu hareketin animasyonu hazırlanıyor. Aşağıda fazlar, nefes ve sık hatalar var.
         </div>
+      )}
+
+      {anim && (
+        <p class="kas-bilgi" aria-live="polite">
+          {secili ? (
+            <>
+              <strong>{kasAdi(secili)}</strong>{' '}
+              {kaslar.birincil.includes(secili)
+                ? 'bu harekette ana kas.'
+                : kaslar.yardimci.includes(secili)
+                  ? 'bu harekette yardımcı kas.'
+                  : 'bu harekette asıl çalışan kas değil.'}
+            </>
+          ) : (
+            'Kırmızı ana kas, turuncu yardımcı kas. Adını görmek için kasa dokun.'
+          )}
+        </p>
       )}
 
       {/* Faz seridi: her bolum suresiyle orantili */}
@@ -335,20 +358,40 @@ export default function Studyo() {
         </section>
         <section class="kutu">
           <h3>Çalışan kaslar</h3>
-          <p>
-            <span class="kas birincil">Ana:</span>{' '}
-            {metin.birincil.map((k) => KAS_ETIKETLERI[k]).join(', ')}
-          </p>
-          {metin.yardimci.length > 0 && (
-            <p>
-              <span class="kas yardimci">Yardımcı:</span>{' '}
-              {metin.yardimci.map((k) => KAS_ETIKETLERI[k]).join(', ')}
-            </p>
-          )}
+          {(['birincil', 'yardimci'] as const).map((tur) => (
+            <div key={tur}>
+              <p class={`kas ${tur}`}>{tur === 'birincil' ? 'Ana' : 'Yardımcı'}</p>
+              <div class="kas-liste">
+                {kaslar[tur].map((k) => (
+                  <button
+                    type="button"
+                    key={k}
+                    class={`dugme kucuk${secili === k ? ' secili' : ''}`}
+                    aria-pressed={secili === k}
+                    disabled={!anim}
+                    onClick={() => setSecili(secili === k ? null : k)}
+                  >
+                    {kasAdi(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
       </div>
       <p class="soluk kucuk-yazi alt-not">
-        Genel bilgidir, tıbbi tavsiye değildir. Ağrı ya da reflü şikâyetinde hekimine danış.
+        Genel bilgidir, tıbbi tavsiye değildir. Ağrın olursa bırak, hekimine danış.
+      </p>
+      <p class="soluk kucuk-yazi alt-not">
+        Kas modeli:{' '}
+        <a href="https://www.z-anatomy.com" rel="noopener">
+          Z-Anatomy
+        </a>{' '}
+        ve BodyParts3D (© The Database Center for Life Science) kaynağından uyarlandı,{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr" rel="noopener license">
+          CC BY-SA 4.0
+        </a>
+        .
       </p>
     </div>
   );

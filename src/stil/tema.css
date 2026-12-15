@@ -199,7 +199,7 @@ h3 {
 }
 .fazlar li {
   flex-basis: 0;
-  min-width: 52px;
+  min-width: min-content;
 }
 .faz {
   position: relative;
@@ -217,22 +217,27 @@ h3 {
   text-align: center;
 }
 .faz-sn {
+  white-space: nowrap;
   font-family: var(--font-baslik);
   font-size: var(--y-l);
   font-weight: 700;
 }
 .faz-ad {
-  font-size: var(--y-xs);
+  font-family: var(--font-baslik);
+  font-size: var(--y-s);
+  font-weight: 500;
   line-height: 1.1;
-  hyphens: auto;
 }
 .faz.nefes-in .faz-sn {
+  white-space: nowrap;
   color: var(--nefes-in);
 }
 .faz.nefes-hold .faz-sn {
+  white-space: nowrap;
   color: var(--nefes-hold);
 }
 .faz.nefes-out .faz-sn {
+  white-space: nowrap;
   color: var(--nefes-out);
 }
 .faz.etkin {
@@ -334,6 +339,20 @@ select:focus-visible {
   outline: 3px solid var(--ana);
   outline-offset: 2px;
 }
+.kas-bilgi {
+  min-height: 2.8em;
+  font-size: var(--y-m);
+  color: var(--soluk);
+}
+.kas-bilgi strong {
+  color: var(--yazi);
+}
+.kas-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--ara);
+}
 .kas {
   font-weight: 700;
 }
@@ -348,4 +367,8 @@ select:focus-visible {
 }
 .alt-not {
   margin-top: var(--ara);
+}
+
+.alt-not a {
+  color: inherit;
 }

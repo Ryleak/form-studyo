@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fazParametresi } from '../hareket';
 import { coz } from '../iskelet';
 import { DINLENME_ORNEK } from '../dinlenme';
-import { uzaklik } from '../vektor';
+import { type V3, birim, cikar, nokta, uzaklik } from '../vektor';
 import { ANIMASYONLAR, HAREKETLER, hareketBul, hashtenKimlik } from './index';
 
 // life-app HAREKETLER_3D kimlikleri (ADR-0004): degisirse bu test kirilir.
@@ -44,7 +44,19 @@ describe('hareket kimlikleri', () => {
   });
 });
 
+const aci = (a: V3, b: V3) =>
+  (Math.acos(Math.max(-1, Math.min(1, nokta(birim(a), birim(b))))) * 180) / Math.PI;
+
 describe.each(Object.values(ANIMASYONLAR))('$id animasyonu', (anim) => {
+  it('bilek kirilmaz: avuc on kolun devaminda kalir', () => {
+    for (const f of hareketBul(anim.id)?.fazlar ?? []) {
+      for (const oran of [0, 0.5, 1]) {
+        const c = coz(anim.poz(fazParametresi(anim, f, oran), DINLENME_ORNEK), DINLENME_ORNEK);
+        const onKol = cikar(c.eklem.hand_l, c.eklem.lowerarm_l);
+        expect(aci(onKol, cikar(c.avuc.l, c.eklem.hand_l))).toBeLessThan(40);
+      }
+    }
+  });
   const metin = hareketBul(anim.id);
   it('metni ve butun faz pozlari var', () => {
     expect(metin).toBeDefined();
@@ -69,5 +81,27 @@ describe.each(Object.values(ANIMASYONLAR))('$id animasyonu', (anim) => {
         for (const p of Object.values(c.eklem)) expect(p[1]).toBeGreaterThan(-0.01);
       }
     }
+  });
+});
+
+describe('poz ayrintilari', () => {
+  it('rdl: ayakta kalca ayak bileginin ustunde, bar yolu dikeye yakin', () => {
+    const anim = ANIMASYONLAR.rdl;
+    if (!anim) throw new Error('rdl yok');
+    const noktalar = [anim.anahtarPozlar.top, anim.anahtarPozlar.bot].map((p) =>
+      coz(anim.poz(p ?? {}, DINLENME_ORNEK), DINLENME_ORNEK),
+    );
+    expect(Math.abs(noktalar[0]?.eklem.thigh_l[2] ?? 1)).toBeLessThan(0.06);
+    expect(Math.abs((noktalar[0]?.avuc.l[2] ?? 1) - (noktalar[1]?.avuc.l[2] ?? 0))).toBeLessThan(
+      0.1,
+    );
+  });
+  it('incline press: ustte dambil omzun ustunde, altta on kol dikey', () => {
+    const anim = ANIMASYONLAR.incline_press;
+    if (!anim) throw new Error('incline_press yok');
+    const ust = coz(anim.poz({ t: 0 }, DINLENME_ORNEK), DINLENME_ORNEK);
+    const alt = coz(anim.poz({ t: 1 }, DINLENME_ORNEK), DINLENME_ORNEK);
+    expect(Math.abs(ust.avuc.l[2] - ust.eklem.upperarm_l[2])).toBeLessThan(0.06);
+    expect(aci(cikar(alt.eklem.hand_l, alt.eklem.lowerarm_l), [0, 1, 0])).toBeLessThan(12);
   });
 });

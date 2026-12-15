@@ -5,14 +5,15 @@
 Hedef: Uygulama yayında; 5 ana hareket inandırıcı biçimde oynuyor.
 
 - [x] Astro + Preact + three iskeleti, CI ve Pages yayını
-- [x] CC0 karakter (MakeHuman/MPFB) ve kas bölgesi vurgusu
+- [x] Anatomik kas modeli: 47 kas grubu ayrı boyanır, dokununca adı yazar (ADR-0005)
+- [x] Doğal tutuş: avuç sapta, bilek ön kolun devamında; omuz ve ön kol burulması
 - [x] Hedef nokta + iki kemik IK ile poz çözücü (saf, testli)
 - [x] Faz zaman çizelgesi: oynat/durdur, faz faz ilerle, hız, tekrar sayacı
 - [x] Nefes göstergesi (al / tut / "tıss" ver) zaman çizelgesiyle eşzamanlı
 - [x] 360° döndürme, hazır kamera açıları
 - [x] `#<hareket-id>` adresi; 24 hareketin listesi, hazır olmayanlar "hazırlanıyor"
 - [x] Animasyonu hazır: Deep Squat, Romanian Deadlift, Hip Thrust, Lat Pulldown, 30° Incline Press
-- [ ] İki temada, 320 ve 375 px'te gezildi; kullanıcı onayı
+- [x] İki temada, 320 ve 375 px'te gezildi; kullanıcı onayı
 
 Çıktı: PR, canlı adres `https://ryleak.github.io/form-studyo/`.
 

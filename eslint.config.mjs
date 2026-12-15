@@ -6,7 +6,9 @@ import globals from 'globals';
 const yasak = (property) => ({ property, message: 'Metin düğümü kullan; ham HTML yazılmaz.' });
 
 export default [
-  { ignores: ['dist/**', '.astro/**', 'node_modules/**', 'onizleme/**', '.claude/**'] },
+  {
+    ignores: ['dist/**', '.astro/**', 'node_modules/**', 'onizleme/**', 'araclar/**', '.claude/**'],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   ...astro.configs.recommended,

@@ -1,8 +1,8 @@
 // Yuksek bar back squat: bar ayak ortasinin ustunde dikey iner, kalca diz cizgisinin altina gecer.
 import type { EkipmanParcasi, HareketAnimasyonu } from '../hareket';
-import { type Poz, govdeZinciri, govdeNoktasi } from '../iskelet';
+import { type Poz, govdeNoktasi, govdeZinciri, kavra } from '../iskelet';
 import { type V3, birim, cikar, dondur, qAci, topla } from '../vektor';
-import { ara, ayakY, bacakKirisi, ciftAyak, ciftEl } from './ortak';
+import { ara, ayakY, bacakKirisi, ciftAyak, ciftEl, omuz } from './ortak';
 
 const AYAK_X = 0.19;
 const BURUN = 0.38; // burun disari (~22 derece)
@@ -47,12 +47,16 @@ export const deepSquat: HareketAnimasyonu = {
     const poz: Poz = {
       ...taslak,
       legen,
-      el: ciftEl({
-        bilek: topla(bar, yerel([TUTUS_X, -0.035, -0.06])),
-        parmak: yerel([0, 0.55, 0.85]),
-        basparmak: yerel([-1, 0, 0.1]),
-        dirsek: birim(yerel([0.25, -0.55, -1])),
-      }),
+      el: ciftEl(
+        kavra(
+          d,
+          omuz({ ...taslak, legen }, d),
+          topla(bar, [TUTUS_X, 0, 0]),
+          [-1, 0, 0],
+          birim(yerel([0.25, -0.75, -0.8])),
+          0.3,
+        ),
+      ),
       ayak: ciftAyak({
         bilek: [AYAK_X, y0, 0],
         aci: [0, BURUN, 0],
@@ -80,7 +84,7 @@ export const deepSquat: HareketAnimasyonu = {
       (c.avuc.l[2] + c.avuc.r[2]) / 2,
     ];
   },
-  kamera: { hedef: [0, 0.85, 0], uzaklik: 2.9 },
+  kamera: { hedef: [0, 0.92, 0], uzaklik: 3.4 },
   baslangic:
     'Ayaklar omuz genişliğinde, burunlar hafif dışarı. Bar üst sırtta (trapez), dirsekler aşağı, göğüs dik, bar ayak ortasının tam üstünde.',
   bitis:

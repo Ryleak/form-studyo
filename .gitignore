@@ -12,3 +12,8 @@ Thumbs.db
 # Yerel denemeler: repoya girmez
 /onizleme/
 /.claude/
+araclar/model/*
+!araclar/model/README.md
+!araclar/model/betik/
+!araclar/model/kaynak/
+__pycache__/

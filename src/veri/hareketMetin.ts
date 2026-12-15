@@ -142,7 +142,7 @@ export const HAREKET_METINLERI: readonly HareketMetni[] = [
     nefes:
       'Altta %75 al, yukarı iterken "tıssss" ver, tepede 1 sn sık, 2.5 sn inerken burundan al.',
     hatalar: [
-      'Barı mideye koymak rahatsızlık ve reflü yapar; kalın pedle leğen kıvrımına oturt.',
+      'Barı karnın üstüne koymak rahatsız eder; kalın pedle leğen kemiğinin üstüne oturt.',
       'Tepede beli çukurlaştırmak yerine çeneyi göğüste tut.',
     ],
     fazlar: [
@@ -938,7 +938,7 @@ export const HAREKET_METINLERI: readonly HareketMetni[] = [
     id: 'horiz_leg_press',
     gunler: ['altB'],
     ad: 'Horizontal (Dik) Leg Press',
-    ozet: 'Alt B #2 · 3×8–10 Reflü Güvenli · Tempo 3-1-1-0.5',
+    ozet: 'Alt B #2 · 3×8–10 · Tempo 3-1-1-0.5',
     tekrar: 10,
     dinlenmeSn: 120,
     birincil: ['quads', 'glutes'],

@@ -1,6 +1,6 @@
 // Romanian deadlift: dizler hafif kirik sabit, kalca geriye gider, bar bacaga yapisik iner.
 import type { HareketAnimasyonu } from '../hareket';
-import { type Poz, ikiKemik } from '../iskelet';
+import { type Poz, ikiKemik, kavra } from '../iskelet';
 import { type V3, birim, cikar } from '../vektor';
 import { ayakY, bacakKirisi, ciftAyak, ciftEl, omuz } from './ortak';
 
@@ -8,6 +8,8 @@ const AYAK_X = 0.14;
 const BURUN = 0.1;
 const AYAK_ORTA_Z = 0.05;
 const TUTUS_X = 0.235;
+/** Legenin ileri gidebilecegi en uc nokta: dik durusta kalca ayak bileginin ustundedir. */
+const KALCA_ON_SINIR = 0.02;
 const UYLUK_YARICAP = 0.085;
 const BALDIR_YARICAP = 0.06;
 
@@ -35,7 +37,7 @@ export const rdl: HareketAnimasyonu = {
     let legenZ = 0;
     let legen: V3 = [0, 0.9, 0];
     let bar: V3 = [0, 0.5, AYAK_ORTA_Z];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 12; i++) {
       const kalcaZ = legenZ + kalcaYerel[2];
       const dx = AYAK_X - kalcaYerel[0];
       const dz = kalcaZ - ayakSol[2];
@@ -58,19 +60,23 @@ export const rdl: HareketAnimasyonu = {
       }
       const barZ = Math.max(AYAK_ORTA_Z, onYuz + 0.015);
       bar = [0, barY, barZ];
-      // Omuz barin hemen onunde kalsin
-      legenZ += barZ + 0.02 - o[2];
+      // Omuz barin hemen onunde kalsin; ayakta kalca ayak bileginin onune gecmez.
+      legenZ = Math.min(legenZ + 0.6 * (barZ + 0.02 - o[2]), KALCA_ON_SINIR);
     }
 
     const poz: Poz = {
       ...govdeParca,
       legen,
-      el: ciftEl({
-        bilek: [TUTUS_X, bar[1] + 0.07, bar[2] - 0.01],
-        parmak: birim([0, -1, 0.3]),
-        basparmak: [-1, 0, 0],
-        dirsek: birim([0.35, 0, -1]),
-      }),
+      el: ciftEl(
+        kavra(
+          d,
+          omuz({ ...govdeParca, legen }, d),
+          [TUTUS_X, bar[1], bar[2]],
+          [-1, 0, 0],
+          birim([0.35, 0, -1]),
+          0,
+        ),
+      ),
       ayak: ciftAyak({ bilek: ayakSol, aci: [0, BURUN, 0], diz: [0.1, 0, 1] }),
       kavrama: 1,
     };
@@ -91,7 +97,7 @@ export const rdl: HareketAnimasyonu = {
       (c.avuc.l[2] + c.avuc.r[2]) / 2,
     ];
   },
-  kamera: { hedef: [0, 0.8, 0], uzaklik: 2.9 },
+  kamera: { hedef: [0, 0.9, 0], uzaklik: 3.4 },
   baslangic:
     'Dik dur, ayaklar kalça genişliğinde, dizler hafif kırık. Bar uyluğun önünde, kollar düz, kürekler geride, karın 360° kilitli.',
   bitis:
