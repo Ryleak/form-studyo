@@ -139,6 +139,9 @@ h3 {
   font-size: var(--y-m);
   margin-top: 2px;
 }
+.baslik .grup {
+  margin-top: 8px;
+}
 .sahne {
   position: relative;
   width: 100%;

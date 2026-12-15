@@ -156,6 +156,7 @@ const AYRINTI: Readonly<Record<string, CalisanKaslar>> = {
     ],
   },
   hip_abduction: { birincil: ['kalca_orta', 'kalca_buyuk'], yardimci: ['tfl'] },
+  'hip_abduction/ice': { birincil: ['ic_bacak', 'adduktor_magnus'], yardimci: [] },
   hanging_knee_raise: {
     birincil: ['karin_duz'],
     yardimci: [

@@ -4,9 +4,11 @@ import { NEFES_ETIKETLERI, ozetTemiz } from '../lib/hareket';
 import {
   ANIMASYONLAR,
   HAREKETLER,
+  anaKimlik,
   animasyonBul,
   hareketBul,
   hashtenKimlik,
+  yonler,
 } from '../lib/hareketler/index';
 import { HAREKET_ILETISI, gomuluTema } from '../lib/gomulu';
 import { Saat } from '../lib/saat';
@@ -64,7 +66,7 @@ export default function Studyo() {
   // Gomuluyken ust sayfa hangi hareketin acik oldugunu bilir.
   useEffect(() => {
     if (gomulu && window.parent !== window)
-      window.parent.postMessage({ tur: HAREKET_ILETISI, id }, location.origin);
+      window.parent.postMessage({ tur: HAREKET_ILETISI, id: anaKimlik(id) }, location.origin);
   }, [id]);
 
   // Arayuz yaklasik 12 kez/sn tazelenir; animasyon kendi dongusundedir.
@@ -132,7 +134,10 @@ export default function Studyo() {
 
       <label class="secim">
         <span class="gizli">Hareket</span>
-        <select value={id} onChange={(e) => hareketSec((e.target as HTMLSelectElement).value)}>
+        <select
+          value={anaKimlik(id)}
+          onChange={(e) => hareketSec((e.target as HTMLSelectElement).value)}
+        >
           <optgroup label="Animasyonu hazır">
             {hazirlar.map((h) => (
               <option key={h.id} value={h.id}>
@@ -157,6 +162,21 @@ export default function Studyo() {
         <p class="soluk">
           {ozetTemiz(metin.ozet)} · Tekrar süresi {toplam.toLocaleString('tr-TR')} sn
         </p>
+        {yonler(id).length > 0 && (
+          <div class="grup" role="group" aria-label="Yön">
+            {yonler(id).map((y) => (
+              <button
+                type="button"
+                key={y.id}
+                class={`dugme kucuk${y.id === id ? ' secili' : ''}`}
+                aria-pressed={y.id === id}
+                onClick={() => y.id !== id && hareketSec(y.id)}
+              >
+                {y.yon}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {anim ? (
@@ -385,25 +405,27 @@ export default function Studyo() {
         </section>
         <section class="kutu">
           <h3>Çalışan kaslar</h3>
-          {(['birincil', 'yardimci'] as const).map((tur) => (
-            <div key={tur}>
-              <p class={`kas ${tur}`}>{tur === 'birincil' ? 'Ana' : 'Yardımcı'}</p>
-              <div class="kas-liste">
-                {kaslar[tur].map((k) => (
-                  <button
-                    type="button"
-                    key={k}
-                    class={`dugme kucuk${secili === k ? ' secili' : ''}`}
-                    aria-pressed={secili === k}
-                    disabled={!anim}
-                    onClick={() => setSecili(secili === k ? null : k)}
-                  >
-                    {kasAdi(k)}
-                  </button>
-                ))}
+          {(['birincil', 'yardimci'] as const)
+            .filter((tur) => kaslar[tur].length > 0)
+            .map((tur) => (
+              <div key={tur}>
+                <p class={`kas ${tur}`}>{tur === 'birincil' ? 'Ana' : 'Yardımcı'}</p>
+                <div class="kas-liste">
+                  {kaslar[tur].map((k) => (
+                    <button
+                      type="button"
+                      key={k}
+                      class={`dugme kucuk${secili === k ? ' secili' : ''}`}
+                      aria-pressed={secili === k}
+                      disabled={!anim}
+                      onClick={() => setSecili(secili === k ? null : k)}
+                    >
+                      {kasAdi(k)}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
         </section>
       </div>
       <p class="soluk kucuk-yazi alt-not">
