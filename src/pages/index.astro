@@ -1,0 +1,12 @@
+---
+import Duzen from '../layouts/Duzen.astro';
+import Studyo from '../uygulama/Studyo';
+---
+
+<Duzen
+  baslik="Form Stüdyosu"
+  aciklama="Spor hareketlerinin doğru yapılışı: başlangıç ve bitiş pozisyonu, faz süreleri, nefes ve sık hatalar."
+>
+  <Studyo client:only="preact" />
+  <noscript>Animasyon için JavaScript gerekir.</noscript>
+</Duzen>
