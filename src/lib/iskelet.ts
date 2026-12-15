@@ -79,9 +79,11 @@ export const COZULEN_KEMIKLER = [
   'thigh_l',
   'calf_l',
   'foot_l',
+  'ball_l',
   'thigh_r',
   'calf_r',
   'foot_r',
+  'ball_r',
 ] as const;
 
 export type Kemik = (typeof COZULEN_KEMIKLER)[number];
@@ -120,6 +122,8 @@ export interface AyakHedefi {
   aci: V3;
   /** Dizin bakacagi yon (IK kutbu). */
   diz: V3;
+  /** Ayak parmaklarinin acisi; verilmezse ayakla birlikte doner. */
+  parmakAci?: V3;
 }
 
 export interface Poz {
@@ -136,6 +140,8 @@ export interface Poz {
   ayak: Readonly<Record<Taraf, AyakHedefi>>;
   /** 0 = acik el, 1 = tam kavrama. */
   kavrama: number;
+  /** Yalniz bir el farkliysa (ornek: sehpaya dayanan acik el). */
+  kavramaEl?: Partial<Record<Taraf, number>>;
 }
 
 export interface Zincir {
@@ -312,6 +318,7 @@ export function coz(poz: Poz, d: Dinlenme): Cozum {
     );
     const qAyak = qAci(ayak.aci);
     donus[kk('foot', t)] = qAyak;
+    donus[kk('ball', t)] = ayak.parmakAci ? qAci(ayak.parmakAci) : qAyak;
     eklem[k('ball', t)] = topla(bacak.uc, dondur(qAyak, cikar(d[k('ball', t)], d[k('foot', t)])));
 
     // Kol: omuz -> dirsek -> bilek
@@ -378,6 +385,7 @@ export function pozAradeger(a: Poz, b: Poz, t: number): Poz {
     bilek: v(x.bilek, y.bilek),
     aci: v(x.aci, y.aci),
     diz: yon(x.diz, y.diz),
+    ...(x.parmakAci && y.parmakAci && { parmakAci: v(x.parmakAci, y.parmakAci) }),
   });
   return {
     legen: v(a.legen, b.legen),
@@ -388,6 +396,7 @@ export function pozAradeger(a: Poz, b: Poz, t: number): Poz {
     el: { l: el(a.el.l, b.el.l), r: el(a.el.r, b.el.r) },
     ayak: { l: ayak(a.ayak.l, b.ayak.l), r: ayak(a.ayak.r, b.ayak.r) },
     kavrama: s(a.kavrama, b.kavrama),
+    ...(a.kavramaEl && { kavramaEl: a.kavramaEl }),
   };
 }
 
@@ -403,7 +412,13 @@ export function elAynala(e: ElHedefi): ElHedefi {
 
 /** Sol ayak hedefinden sag ayak hedefi. */
 export function ayakAynala(a: AyakHedefi): AyakHedefi {
-  return { bilek: aynala(a.bilek), aci: [a.aci[0], -a.aci[1], -a.aci[2]], diz: aynala(a.diz) };
+  const aci = (v: V3): V3 => [v[0], -v[1], -v[2]];
+  return {
+    bilek: aynala(a.bilek),
+    aci: aci(a.aci),
+    diz: aynala(a.diz),
+    ...(a.parmakAci && { parmakAci: aci(a.parmakAci) }),
+  };
 }
 
 /** Bir uzvun dinlenmedeki toplam uzunlugu. */

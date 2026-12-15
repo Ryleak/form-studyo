@@ -6,7 +6,7 @@ import { yol } from '../lib/yol';
 type Three = typeof ThreeNS;
 
 /** Model ile dokusu birlikte uretilir; ikisi degisince artar ki tarayici eskisini karistirmasin. */
-const MODEL_SURUM = 5;
+const MODEL_SURUM = 6;
 
 const KAS_SAYI = KASLAR.length + 1;
 
@@ -19,6 +19,10 @@ export interface Sporcu {
   /** Isinin degdigi kas; tendon, kemik ya da deride null. */
   bul: (isin: ThreeNS.Raycaster) => KasId | null;
   acikTema: (acik: boolean) => void;
+  /** Karin ve bel cevresinin nefesle genislemesi, 0-1. */
+  nefes: (dolu: number) => void;
+  /** Modelin o anki pozunu yari saydam, sabit bir golge olarak dondurur. */
+  golge: (renk: number) => ThreeNS.Group;
   birak: () => void;
 }
 
@@ -84,13 +88,29 @@ export async function sporcuYukle(
     uKas: { value: new THREE.Color() },
     uKiris: { value: new THREE.Color() },
     uDeri: { value: new THREE.Color() },
+    uNefes: { value: 0 },
+    uTaraf: { value: 0 },
+    uDin: { value: new THREE.Matrix4() },
   };
+  // Dosyadaki tam sayi konumlardan dinlenme pozundaki metreye gecis.
+  kok.updateMatrixWorld(true);
+  ortak.uDin.value
+    .multiplyMatrices(
+      (sol.skeleton.bones[0] as ThreeNS.Bone).matrixWorld,
+      (sol.skeleton.boneInverses[0] as ThreeNS.Matrix4).clone(),
+    )
+    .multiply(sol.bindMatrix);
+  const metreBasi = 1 / ortak.uDin.value.getMaxScaleOnAxis();
 
   const mat = new THREE.MeshStandardMaterial({
     roughness: 0.52,
     metalness: 0,
     normalMap: doku,
     side: THREE.DoubleSide,
+    // Modelin kapladigi piksel isaretlenir; golge poz buraya boyanmaz, hep arkada kalir.
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilZPass: THREE.ReplaceStencilOp,
   });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, ortak);
@@ -100,6 +120,9 @@ export async function sporcuYukle(
         `#include <common>
         attribute vec4 _veri;
         uniform vec4 uVurgu[${KAS_SAYI}];
+        uniform float uNefes;
+        uniform float uTaraf;
+        uniform mat4 uDin;
         varying vec4 vVurgu;
         varying vec2 vTur;`,
       )
@@ -107,7 +130,12 @@ export async function sporcuYukle(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vVurgu = uVurgu[int(_veri.x + 0.5)];
-        vTur = vec2(_veri.y / 255.0, _veri.z);`,
+        vTur = vec2(_veri.y / 255.0, _veri.z);
+        // 360 derece nefes: bel cevresi omurga ekseninden disa dogru genisler, kol etkilenmez.
+        vec3 din = (uDin * vec4(position, 1.0)).xyz;
+        if (din.x * uTaraf < 0.0) vVurgu.a = 0.0;
+        float bel = exp(-pow((din.y - 1.07) / 0.1, 2.0)) * (1.0 - smoothstep(0.17, 0.2, abs(din.x)));
+        transformed.xz += normalize(vec2(din.x, din.z + 0.03) + 1e-5) * bel * uNefes * ${(0.016 * metreBasi).toFixed(3)};`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -174,6 +202,7 @@ export async function sporcuYukle(
     kok,
     kemik: (ad) => kok.getObjectByName(ad) as ThreeNS.Bone | undefined,
     boya: (k, guc) => {
+      ortak.uTaraf.value = k.taraf === 'l' ? 1 : k.taraf === 'r' ? -1 : 0;
       for (const v of vurgu) v.set(0, 0, 0, 0);
       for (const id of k.yardimci) yaz(id, YARDIMCI, 0.5 + 0.35 * guc);
       for (const id of k.birincil) yaz(id, BIRINCIL, 0.62 + 0.38 * guc);
@@ -196,6 +225,56 @@ export async function sporcuYukle(
       ortak.uKas.value.set(acik ? 0xb9b1aa : 0xa8a19b);
       ortak.uKiris.value.set(acik ? 0xe9e4da : 0xd9d4ca);
       ortak.uDeri.value.set(acik ? 0xc9c3bc : 0xb9b4ae);
+    },
+    nefes: (dolu) => {
+      ortak.uNefes.value = dolu;
+    },
+    golge: (renk) => {
+      const grup = new THREE.Group();
+      const modelDisi = {
+        stencilWrite: true,
+        stencilRef: 1,
+        stencilFunc: THREE.NotEqualStencilFunc,
+      };
+      // Once yalniz derinlik yazilir: ic ice kaslar ust uste boyanip golgeyi koyulastirmaz.
+      const derinlik = new THREE.MeshBasicMaterial({
+        colorWrite: false,
+        transparent: true,
+        ...modelDisi,
+      });
+      const boya = new THREE.MeshLambertMaterial({
+        color: renk,
+        emissive: renk,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        ...modelDisi,
+      });
+      const v = new THREE.Vector3();
+      for (const m of [sol, sag]) {
+        const sayi = m.geometry.getAttribute('position').count;
+        const konum = new Float32Array(sayi * 3);
+        for (let i = 0; i < sayi; i++) {
+          m.getVertexPosition(i, v)
+            .applyMatrix4(m.matrixWorld)
+            .toArray(konum, i * 3);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(konum, 3));
+        g.setIndex(m.geometry.index);
+        g.computeVertexNormals();
+        for (const [mat2, sira2] of [
+          [derinlik, 3],
+          [boya, 4],
+        ] as const) {
+          const golge = new THREE.Mesh(g, mat2);
+          golge.renderOrder = sira2;
+          golge.frustumCulled = false;
+          grup.add(golge);
+        }
+      }
+      return grup;
     },
     birak: () => {
       sol.geometry.dispose();

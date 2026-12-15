@@ -11,11 +11,12 @@ import {
   type Cozum,
   type Dinlenme,
   type DinlenmeNoktasi,
+  type Poz,
   coz,
 } from '../lib/iskelet';
 import type { Saat } from '../lib/saat';
 import type { Q, V3 } from '../lib/vektor';
-import { zamandaDurum } from '../lib/zaman';
+import { ilkHareketliFaz, nefesDolulugu, zamandaDurum } from '../lib/zaman';
 
 export type KameraAcisi = 'capraz' | 'yan' | 'on' | 'arka';
 
@@ -27,6 +28,7 @@ export interface SahneOzellik {
   kameraTetik: number;
   otoDon: boolean;
   iz: boolean;
+  golge: boolean;
   tema: string;
   secili: KasId | null;
   kasSec: (id: KasId | null) => void;
@@ -72,7 +74,7 @@ export default function Sahne(p: SahneOzellik) {
         const q3 = (q: Q) => new THREE.Quaternion(q[0], q[1], q[2], q[3]);
         const v3 = (v: V3) => new THREE.Vector3(v[0], v[1], v[2]);
 
-        const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true });
+        const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, stencil: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -157,6 +159,7 @@ export default function Sahne(p: SahneOzellik) {
         // Parmaklar: dinlenmedeki yerel donme + avuc yan ekseni etrafinda bukulme
         const parmakKemikleri: {
           b: ThreeNS.Bone;
+          t: 'l' | 'r';
           q0: ThreeNS.Quaternion;
           eksen: ThreeNS.Vector3;
           aci: number;
@@ -173,6 +176,7 @@ export default function Sahne(p: SahneOzellik) {
               const wq = b.getWorldQuaternion(new THREE.Quaternion());
               parmakKemikleri.push({
                 b,
+                t,
                 q0: b.quaternion.clone(),
                 eksen: yan.clone().applyQuaternion(wq.invert()).normalize(),
                 aci: isaret * (i === 1 ? 1.0 : 1.2),
@@ -185,6 +189,7 @@ export default function Sahne(p: SahneOzellik) {
             const wq = b.getWorldQuaternion(new THREE.Quaternion());
             parmakKemikleri.push({
               b,
+              t,
               q0: b.quaternion.clone(),
               eksen: yan.clone().applyQuaternion(wq.invert()).normalize(),
               aci: isaret * 0.35,
@@ -194,7 +199,7 @@ export default function Sahne(p: SahneOzellik) {
 
         const dunyaQ = new Map<string, ThreeNS.Quaternion>();
         const gecici = new THREE.Quaternion();
-        const pozUygula = (c: Cozum, kavrama: number) => {
+        const pozUygula = (c: Cozum, poz: Poz) => {
           dunyaQ.clear();
           for (const ad of COZULEN_KEMIKLER) {
             const b = kemikler.get(ad) as ThreeNS.Bone;
@@ -217,7 +222,9 @@ export default function Sahne(p: SahneOzellik) {
           for (const pk of parmakKemikleri) {
             pk.b.quaternion
               .copy(pk.q0)
-              .multiply(gecici.setFromAxisAngle(pk.eksen, pk.aci * kavrama));
+              .multiply(
+                gecici.setFromAxisAngle(pk.eksen, pk.aci * (poz.kavramaEl?.[pk.t] ?? poz.kavrama)),
+              );
           }
           model.updateMatrixWorld(true);
         };
@@ -387,7 +394,35 @@ export default function Sahne(p: SahneOzellik) {
           izGeo.setFromPoints(noktalar.flatMap((n) => (n ? [v3(n)] : [])));
         };
 
-        // 360 derece nefes halkasi: karin cevresinde genisler, tutulunca sarı, verilince daralir
+        // Golge pozlar: baslangic mavi, bitis mor. Istenince bir kez hesaplanir.
+        let golgeler: ThreeNS.Group | null = null;
+        const golgeSil = () => {
+          golgeler?.traverse((n) => {
+            const m = n as ThreeNS.Mesh;
+            if (!m.isMesh) return;
+            m.geometry.dispose();
+            (m.material as ThreeNS.Material).dispose();
+          });
+          golgeler?.removeFromParent();
+          golgeler = null;
+        };
+        const golgeKur = () => {
+          const { anim, metin } = durum.current;
+          const faz = ilkHareketliFaz(metin.fazlar);
+          if (!faz) return;
+          golgeler = new THREE.Group();
+          for (const [oran, renk] of [
+            [0, 0x38bdf8],
+            [1, 0xa78bfa],
+          ] as const) {
+            const poz = anim.poz(fazParametresi(anim, faz, oran), dinlenme);
+            pozUygula(coz(poz, dinlenme), poz);
+            golgeler.add(sporcu.golge(renk));
+          }
+          scene.add(golgeler);
+        };
+
+        // 360 derece nefes halkasi: karin cevresinde genisler, tutulunca sari, verilince daralir
         const halkaMat = new THREE.MeshBasicMaterial({
           color: 0x38bdf8,
           transparent: true,
@@ -442,6 +477,8 @@ export default function Sahne(p: SahneOzellik) {
             on: new THREE.Vector3(0.02, 0.18, 1),
             arka: new THREE.Vector3(-0.3, 0.25, -1),
           }[kameraAcisi].normalize();
+          // Sag yan calisiyorsa yan kameralar sagdan bakar.
+          if (anim.kamera.sagdan) yon.x *= -1;
           controls.target.copy(h);
           camera.position.copy(h.clone().add(yon.multiplyScalar(u)));
           controls.update();
@@ -458,6 +495,7 @@ export default function Sahne(p: SahneOzellik) {
           hareketKur: () => {
             ekipmanGrup.clear();
             ekipmanNesneleri = [];
+            golgeSil();
             izKur();
             kameraKur();
           },
@@ -486,18 +524,20 @@ export default function Sahne(p: SahneOzellik) {
             const par = fazParametresi(s.anim, faz, z.oran);
             const poz = s.anim.poz(par, dinlenme);
             const c = coz(poz, dinlenme);
-            pozUygula(c, poz.kavrama);
+            pozUygula(c, poz);
             ekipmanGuncelle(s.anim.ekipman(c, par));
+
+            if (s.golge && !golgeler) {
+              golgeKur();
+              pozUygula(c, poz);
+            } else if (!s.golge && golgeler) golgeSil();
 
             izCizgi.visible = s.iz && Boolean(s.anim.iz);
 
             // Nefes halkasi
-            const genis =
-              faz.nefes === 'in'
-                ? 1 + 0.16 * z.oran
-                : faz.nefes === 'hold'
-                  ? 1.16
-                  : 1.16 - 0.16 * z.oran;
+            const dolu = nefesDolulugu(s.metin.fazlar, z.fazIndeks, z.oran);
+            sporcu.nefes(dolu);
+            const genis = 1 + 0.16 * dolu;
             spine01.getWorldPosition(halka.position);
             spine01.getWorldQuaternion(halka.quaternion);
             halka.quaternion.multiply(gecici.setFromAxisAngle(x1, Math.PI / 2));
@@ -515,6 +555,16 @@ export default function Sahne(p: SahneOzellik) {
           }
           controls.autoRotate = s.otoDon;
           controls.update();
+          // Yuksek makine kolonu kamera ile sporcunun arasina girerse gizlenir.
+          const kx = camera.position.x - controls.target.x;
+          const kz = camera.position.z - controls.target.z;
+          for (const n of ekipmanNesneleri) {
+            if ((n as ThreeNS.Mesh).material !== kasaMat || n.scale.y < 1) continue;
+            const nx = n.position.x - controls.target.x;
+            const nz = n.position.z - controls.target.z;
+            n.visible =
+              nx * kx + nz * kz < 0.82 * Math.hypot(kx, kz) * Math.max(Math.hypot(nx, nz), 0.01);
+          }
           renderer.render(scene, camera);
         };
         kare = requestAnimationFrame(dongu);
@@ -522,6 +572,7 @@ export default function Sahne(p: SahneOzellik) {
         temizle = () => {
           ro.disconnect();
           controls.dispose();
+          golgeSil();
           sporcu.birak();
           renderer.dispose();
         };

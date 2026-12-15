@@ -19,17 +19,21 @@ Hedef: Uygulama yayında; 5 ana hareket inandırıcı biçimde oynuyor.
 
 ## Faz 2: Makine hareketleri
 
-- [ ] Seated Leg Curl, Leg Extension, Horizontal Leg Press, Seated Cable Row
-- [ ] Başlangıç ve bitiş pozunu yarı saydam gölge olarak üst üste gösterme
+- [x] Seated Leg Curl, Leg Extension, Horizontal Leg Press, Seated Cable Row
+- [x] Başlangıç ve bitiş pozunu yarı saydam gölge olarak üst üste gösterme
 
 ## Faz 3: Karın ve nefes
 
-- [ ] Kneeling Cable Crunch, Hanging Knee Raise
-- [ ] 360° diyafram nefesi görselleştirmesi (gövde çevresinin genişlemesi)
+- [x] Kneeling Cable Crunch, Hanging Knee Raise
+- [x] 360° diyafram nefesi görselleştirmesi (gövde çevresinin genişlemesi)
 
 ## Faz 4: Kalan hareketler
 
-- [ ] Bulgarian, Calf Raise, Shoulder Press, Lateral Raise, Overhead Triceps, Incline Curl, Hip Abduction, Pull-Up, Pec Deck, Single-Arm Row, Face Pull, Rope Pushdown, Hammer Curl
+- [x] Bulgarian, Calf Raise, Shoulder Press, Lateral Raise, Overhead Triceps, Incline Curl, Hip Abduction, Pull-Up, Pec Deck, Single-Arm Row, Face Pull, Rope Pushdown, Hammer Curl
+
+- [x] Tek yanlı hareketlerde (Single-Arm Row, Bulgarian) yalnız çalışan yan boyanır
+
+Çıktı: 24 hareketin hepsi animasyonlu.
 
 ## Açık sorular
 

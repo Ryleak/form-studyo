@@ -9,3 +9,4 @@ P=${PYTHON:-python}
 "$P" uret.py
 "$P" pisir.py
 "$P" yaz.py
+(cd ../../.. && "$P" araclar/model/betik/kanat.py)

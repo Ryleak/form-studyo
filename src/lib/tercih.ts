@@ -4,10 +4,12 @@ export interface Tercih {
   hiz: number;
   otoDon: boolean;
   iz: boolean;
+  /** Baslangic ve bitis pozunun yari saydam golgesi. */
+  golge: boolean;
 }
 
 export const TERCIH_ANAHTARI = 'form-studyo:tercih';
-export const VARSAYILAN: Tercih = { tema: 'sistem', hiz: 1, otoDon: false, iz: true };
+export const VARSAYILAN: Tercih = { tema: 'sistem', hiz: 1, otoDon: false, iz: true, golge: false };
 
 export function tercihCoz(ham: string | null): Tercih {
   if (!ham) return VARSAYILAN;
@@ -18,6 +20,7 @@ export function tercihCoz(ham: string | null): Tercih {
       hiz: v.hiz === 0.5 || v.hiz === 0.25 ? v.hiz : 1,
       otoDon: v.otoDon === true,
       iz: v.iz !== false,
+      golge: v.golge === true,
     };
   } catch {
     return VARSAYILAN;

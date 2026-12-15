@@ -12,6 +12,7 @@ describe('tercih', () => {
       hiz: 0.5,
       otoDon: true,
       iz: false,
+      golge: false,
     });
   });
 });
