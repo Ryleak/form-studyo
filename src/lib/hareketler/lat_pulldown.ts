@@ -1,6 +1,6 @@
 // Lat pulldown: oturarak, bar ustte kollar tam acik; dirsekler yanlardan kalcaya, bar ust gogse.
 import type { HareketAnimasyonu } from '../hareket';
-import { type Poz, govdeNoktasi, govdeZinciri } from '../iskelet';
+import { type Poz, govdeNoktasi, govdeZinciri, kavra } from '../iskelet';
 import { type V3, birim, cikar } from '../vektor';
 import { ara, ayakY, ciftAyak, ciftEl, nokta3, omuz } from './ortak';
 
@@ -44,12 +44,16 @@ export const latPulldown: HareketAnimasyonu = {
 
     const poz: Poz = {
       ...g,
-      el: ciftEl({
-        bilek: [TUTUS_X, bar[1] - 0.06, bar[2] - 0.01],
-        parmak: birim([0, 1, 0.35]),
-        basparmak: [-1, 0, 0],
-        dirsek: birim(nokta3([1, 0.15, -0.25], [0.55, -1, -0.45], t)),
-      }),
+      el: ciftEl(
+        kavra(
+          d,
+          omuz(g, d),
+          [TUTUS_X, bar[1], bar[2]],
+          [-1, 0, 0],
+          birim(nokta3([1, 0.15, -0.25], [0.55, -1, -0.45], t)),
+          0.05,
+        ),
+      ),
       ayak: ciftAyak({ bilek: [0.17, y0, 0.47], aci: [0, 0.12, 0], diz: [0.2, 1, 0.6] }),
       kavrama: 1,
     };

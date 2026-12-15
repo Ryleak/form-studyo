@@ -1,8 +1,8 @@
 // Hip thrust: kurek kemikleri sehpa kenarinda sabit pivot, ayaklar yerde sabit, bar kalca kivriminda.
 import type { HareketAnimasyonu } from '../hareket';
-import { type Poz, govdeNoktasi, govdeZinciri, legenNoktasi } from '../iskelet';
+import { type Poz, govdeNoktasi, govdeZinciri, kavra, legenNoktasi } from '../iskelet';
 import { type V3, birim, cikar, dondur, qAci, topla } from '../vektor';
-import { ara, ayakY, ciftAyak, ciftEl } from './ortak';
+import { ara, ayakY, ciftAyak, ciftEl, omuz } from './ortak';
 
 const SEHPA_Y = 0.42;
 const SEHPA_Z = -0.32;
@@ -23,7 +23,7 @@ function legenBul(t: number, d: Parameters<HareketAnimasyonu['poz']>[1]) {
     legenAci: [a - 0.12 * t, 0, 0] as V3,
     govdeAci: [a, 0, 0] as V3,
     basAci: [0.3 + 0.3 * t, 0, 0] as V3,
-    kurek: { yuk: 0, geri: 0.1 },
+    kurek: { yuk: -0.1, geri: 0.08 },
   };
   const temas0 = govdeNoktasi(govdeZinciri(parca, d), parca, TEMAS_YEREL);
   const legen = cikar([0, SEHPA_Y, SEHPA_Z], temas0);
@@ -41,18 +41,22 @@ export const hipThrust: HareketAnimasyonu = {
     const tepe = legenBul(1, d);
     const uyluk = Math.hypot(...(cikar(d.thigh_l, d.calf_l) as [number, number, number]));
     const ayakZ = tepe.legen[2] + uyluk;
-    const bar = legenNoktasi(parca, [0, -0.05, 0.2]);
+    const bar = legenNoktasi(parca, [0, 0.0, 0.17]);
     const q = qAci(parca.govdeAci);
     const yerel = (v: V3) => dondur(q, v);
 
     const poz: Poz = {
       ...parca,
-      el: ciftEl({
-        bilek: topla(bar, yerel([TUTUS_X, 0.07, 0.03])),
-        parmak: birim(yerel([0, -0.85, -0.5])),
-        basparmak: yerel([-1, 0, 0]),
-        dirsek: birim(yerel([1, 0, -0.7])),
-      }),
+      el: ciftEl(
+        kavra(
+          d,
+          omuz(parca, d),
+          topla(bar, [TUTUS_X, 0, 0]),
+          [-1, 0, 0],
+          birim(yerel([1, 0, -0.7])),
+          0.15,
+        ),
+      ),
       ayak: ciftAyak({
         bilek: [AYAK_X, y0, ayakZ],
         aci: [0, BURUN, 0],
@@ -88,7 +92,7 @@ export const hipThrust: HareketAnimasyonu = {
       (c.avuc.l[2] + c.avuc.r[2]) / 2,
     ];
   },
-  kamera: { hedef: [0, 0.45, 0.1], uzaklik: 2.9 },
+  kamera: { hedef: [0, 0.5, 0.02], uzaklik: 2.9, genis: 0.92 },
   baslangic:
     'Kürek kemiklerinin alt kenarı sehpada, kalça yere yakın. Bar kalın pedle kalça kıvrımında (midede değil), ayaklar kalça genişliğinde, çene göğse yakın.',
   bitis:

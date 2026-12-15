@@ -147,3 +147,15 @@ export function cerceve(ana: V3, ikinci: V3): Q {
 export function cerceveFarki(ana0: V3, ikinci0: V3, ana1: V3, ikinci1: V3): Q {
   return qCarp(cerceve(ana1, ikinci1), qTers(cerceve(ana0, ikinci0)));
 }
+
+/** a yonunu b yonune en kisa yoldan goturen donme (eksen etrafinda burulma icermez). */
+export function enKisaDonus(a: V3, b: V3): Q {
+  const x = birim(a);
+  const y = birim(b);
+  const w = 1 + nokta(x, y);
+  if (w < 1e-6)
+    return qEksen(Math.abs(x[0]) < 0.9 ? capraz(x, [1, 0, 0]) : capraz(x, [0, 1, 0]), Math.PI);
+  const e = capraz(x, y);
+  const u = Math.hypot(e[0], e[1], e[2], w);
+  return [e[0] / u, e[1] / u, e[2] / u, w / u];
+}

@@ -62,7 +62,7 @@ export interface HareketAnimasyonu {
   ekipman: (c: Cozum, p: Parametre) => readonly EkipmanParcasi[];
   /** Yolu izlenen nokta (ornek: bar ortasi); yoksa iz cizilmez. */
   iz?: (c: Cozum, p: Parametre) => V3;
-  kamera: { hedef: V3; uzaklik: number };
+  kamera: { hedef: V3; uzaklik: number; genis?: number };
   baslangic: string;
   bitis: string;
 }

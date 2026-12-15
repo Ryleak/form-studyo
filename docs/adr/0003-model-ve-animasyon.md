@@ -1,6 +1,6 @@
 # ADR-0003: CC0 karakter, hedef nokta + IK animasyonu
 
-- Durum: Kabul edildi · 2026-12-15
+- Durum: Kabul edildi · 2026-12-15 · karakter maddesi ADR-0005 ile değişti
 - İlgili değişmezler: CLAUDE.md §3 madde 4, 5, 6
 
 ## Bağlam

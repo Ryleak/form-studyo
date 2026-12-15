@@ -11,3 +11,7 @@ pnpm check
 ```
 
 Kurallar: [CLAUDE.md](CLAUDE.md) · Yol haritası: [docs/PLAN.md](docs/PLAN.md) · Varlık lisansları: [docs/varliklar.md](docs/varliklar.md)
+
+## Kas modeli
+
+Model ve dokusu [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.tr) lisanslıdır: Z-Anatomy ve BodyParts3D (© The Database Center for Life Science) kaynağından türetilmiştir. Ayrıntı: [docs/varliklar.md](docs/varliklar.md), üretimi: [araclar/model/](araclar/model/README.md).

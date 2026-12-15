@@ -6,11 +6,13 @@ import {
   BIRIM_Q,
   aynala,
   birim,
+  capraz,
   carp,
   cerceveFarki,
   cikar,
   dikBilesen,
   dondur,
+  enKisaDonus,
   nokta,
   qAci,
   qCarp,
@@ -84,6 +86,22 @@ export const COZULEN_KEMIKLER = [
 
 export type Kemik = (typeof COZULEN_KEMIKLER)[number];
 
+/**
+ * Burulma kemikleri: omuz ve on kol donmesini kol boyunca dagitir. Biri kokte (hic burulmaz),
+ * biri ortada (yari) durur; boylece kas yuzeyi bileklik gibi tek yerden bukulmez.
+ */
+export const BURULMA_KEMIKLERI = [
+  'upperarm_twist_01_l',
+  'upperarm_twist_02_l',
+  'lowerarm_twist_01_l',
+  'lowerarm_twist_02_l',
+  'upperarm_twist_01_r',
+  'upperarm_twist_02_r',
+  'lowerarm_twist_01_r',
+  'lowerarm_twist_02_r',
+] as const;
+export type BurulmaKemigi = (typeof BURULMA_KEMIKLERI)[number];
+
 export interface ElHedefi {
   /** Bilek (hand kemigi) konumu. */
   bilek: V3;
@@ -128,6 +146,7 @@ export interface Zincir {
 export interface Cozum {
   legen: V3;
   donus: Readonly<Record<Kemik, Q>>;
+  burulma: Readonly<Record<BurulmaKemigi, Q>>;
   /** Cozulmus eklem konumlari (dunya). */
   eklem: Readonly<Record<DinlenmeNoktasi, V3>>;
   /** Avuc ortasi: ekipmanin oturdugu nokta. */
@@ -211,10 +230,59 @@ export function legenNoktasi(poz: Pick<Poz, 'legen' | 'legenAci'>, yerel: V3): V
   return topla(poz.legen, dondur(qAci(poz.legenAci), yerel));
 }
 
+/** Elin dinlenmeden hedef yonlere donmesi. */
+function elDonusu(d: Dinlenme, t: Taraf, parmak: V3, basparmak: V3): Q {
+  return cerceveFarki(
+    cikar(d[k('middle_01', t)], d[k('hand', t)]),
+    cikar(d[k('index_01', t)], d[k('pinky_01', t)]),
+    parmak,
+    basparmak,
+  );
+}
+
+/** Sapin el icindeki yeri: avuc ortasinin bir sap yaricapi kadar onu (dinlenmede avuc one bakar). */
+const AVUC_PAYI = 0.02;
+function avucYerel(d: Dinlenme, t: Taraf): V3 {
+  const el = cikar(d[k('middle_01', t)], d[k('hand', t)]);
+  const yan = cikar(d[k('index_01', t)], d[k('pinky_01', t)]);
+  const n = birim(capraz(el, yan));
+  return topla(carp(el, 0.65), carp(n, n[2] > 0 ? AVUC_PAYI : -AVUC_PAYI));
+}
+
+/**
+ * Sol elin sapi dogal tutusu: avuc tam `sap` noktasina gelir, bilek on kolun devamindadir.
+ * `sapYonu` bas parmak tarafinin baktigi yon, `geri` bilegin geriye kirilma acisidir (radyan).
+ */
+export function kavra(
+  d: Dinlenme,
+  omuz: V3,
+  sap: V3,
+  sapYonu: V3,
+  dirsek: V3,
+  geri = 0.1,
+): ElHedefi {
+  const k1 = uzaklik(d.upperarm_l, d.lowerarm_l);
+  const k2 = uzaklik(d.lowerarm_l, d.hand_l);
+  const eksen = birim(sapYonu);
+  let parmak = birim(cikar(sap, omuz));
+  let bilek = sap;
+  for (let i = 0; i < 24; i++) {
+    const q = elDonusu(d, 'l', parmak, eksen);
+    bilek = cikar(sap, dondur(q, avucYerel(d, 'l')));
+    const kol = ikiKemik(omuz, bilek, k1, k2, dirsek);
+    // Parmaklar sapa dik durur; on kol yana egikse bilek o kadar yana kirilir.
+    const on = birim(dikBilesen(cikar(kol.uc, kol.orta), eksen), parmak);
+    const hedef = dondur(qEksen(eksen, geri), on);
+    parmak = birim(topla(carp(parmak, 0.5), carp(hedef, 0.5)), hedef);
+  }
+  return { bilek, parmak, basparmak: eksen, dirsek };
+}
+
 export function coz(poz: Poz, d: Dinlenme): Cozum {
   const z = govdeZinciri(poz, d);
   const donus = { ...z.donus } as Record<Kemik, Q>;
   const eklem = { ...z.nokta } as Record<DinlenmeNoktasi, V3>;
+  const burulma = {} as Record<BurulmaKemigi, Q>;
   const avuc = {} as Record<Taraf, V3>;
   const elEksen = {} as Record<Taraf, V3>;
   const kalan = { el: { l: 0, r: 0 }, ayak: { l: 0, r: 0 } };
@@ -262,25 +330,37 @@ export function coz(poz: Poz, d: Dinlenme): Cozum {
       cikar(kol.orta, omuz),
       dirsekYon,
     );
-    // On kol: dirsek menteşesi ile elin donmesi arasinda yari yolda burulur (bilekte kirilma olmasin).
-    const qEl = cerceveFarki(
-      cikar(d[k('middle_01', t)], d[k('hand', t)]),
-      cikar(d[k('index_01', t)], d[k('pinky_01', t)]),
-      el.parmak,
-      el.basparmak,
-    );
+    // Omuz basi: kurek kemigine gore burulmadan yalniz yon degistirir.
+    const ustDin = cikar(d[k('lowerarm', t)], d[k('upperarm', t)]);
+    const qKurek = donus[kk('clavicle', t)];
+    const omuzBasi = qCarp(enKisaDonus(dondur(qKurek, ustDin), cikar(kol.orta, omuz)), qKurek);
+    burulma[`upperarm_twist_01_${t}`] = omuzBasi;
+    burulma[`upperarm_twist_02_${t}`] = qKuresel(omuzBasi, donus[kk('upperarm', t)], 0.5);
+    const qEl = elDonusu(d, t, el.parmak, el.basparmak);
     const onKolDin = cikar(d[k('hand', t)], d[k('lowerarm', t)]);
     const onKolYeni = cikar(kol.uc, kol.orta);
     const qMentese = cerceveFarki(onKolDin, [0, 0, -1], onKolYeni, dirsekYon);
-    const qElYonlu = cerceveFarki(onKolDin, [0, 0, -1], onKolYeni, dondur(qEl, [0, 0, -1]));
-    donus[kk('lowerarm', t)] = qKuresel(qMentese, qElYonlu, 0.6);
+    // Dinlenmede avuc one bakar; ice donme (pronasyon) yonu bellidir, aci o yonde sayilir ki
+    // yarim tura yakin burulmada kas ters tarafa donmesin.
+    const eksen = birim(onKolYeni);
+    const el0 = dikBilesen(dondur(qMentese, [0, 0, 1]), eksen);
+    const el1 = dikBilesen(dondur(qEl, [0, 0, 1]), eksen);
+    const yonIsaret = t === 'l' ? 1 : -1;
+    let aci = yonIsaret * Math.atan2(nokta(capraz(el0, el1), eksen), nokta(el0, el1));
+    if (aci < -Math.PI / 2) aci += 2 * Math.PI;
+    donus[kk('lowerarm', t)] = qMentese;
+    for (const [ad, oran] of [
+      ['lowerarm_twist_01', 0.5],
+      ['lowerarm_twist_02', 0.95],
+    ] as const) {
+      burulma[`${ad}_${t}`] = qCarp(qEksen(eksen, yonIsaret * aci * oran), qMentese);
+    }
     donus[kk('hand', t)] = qEl;
-    const parmakKoku = topla(kol.uc, dondur(qEl, cikar(d[k('middle_01', t)], d[k('hand', t)])));
-    avuc[t] = topla(carp(kol.uc, 0.35), carp(parmakKoku, 0.65));
+    avuc[t] = topla(kol.uc, dondur(qEl, avucYerel(d, t)));
     elEksen[t] = birim(dondur(qEl, cikar(d[k('index_01', t)], d[k('pinky_01', t)])));
   }
 
-  return { legen: poz.legen, donus, eklem, avuc, elEksen, kalan };
+  return { legen: poz.legen, donus, burulma, eklem, avuc, elEksen, kalan };
 }
 
 /** Iki pozun arasi: konumlar dogrusal, yonler birim vektor olarak karistirilir. */

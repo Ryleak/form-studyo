@@ -1,11 +1,15 @@
 // 30 derece incline dambil press: govde sehpada sabit, dirsekler ~45 derece, dambillar gogus yanina iner.
 import type { HareketAnimasyonu } from '../hareket';
-import { type Poz, govdeNoktasi, govdeZinciri } from '../iskelet';
-import { type V3, birim, cikar, dondur, qAci, topla } from '../vektor';
-import { ayakY, ciftAyak, ciftEl, nokta3, omuz } from './ortak';
+import { type Poz, kavra } from '../iskelet';
+import { type V3, birim, carp, dondur, qAci, topla, uzaklik } from '../vektor';
+import { ara, ayakY, ciftAyak, ciftEl, nokta3, omuz } from './ortak';
 
 const EGIM = -Math.PI / 3; // govde dikeyden 60 derece geride = sehpa 30 derece
 const OTURAK_Y = 0.46;
+/** Alt pozda ust kolun yonu: yana, ayaga dogru ve asagi. */
+const DIRSEK_YON: V3 = [0.68, -0.56, 0.34];
+/** Bilekten sapa uzaklik. */
+const EL_PAYI = 0.06;
 
 const GOVDE = {
   legen: [0, OTURAK_Y + 0.1, 0.02] as V3,
@@ -21,27 +25,22 @@ export const inclinePress: HareketAnimasyonu = {
   poz(p, d) {
     const t = p['t'] ?? 0;
     const y0 = ayakY(d);
-    const q = qAci(GOVDE.govdeAci);
-    const yerel = (v: V3) => dondur(q, v);
-    const kolBoy =
-      Math.hypot(...(cikar(d.upperarm_l, d.lowerarm_l) as [number, number, number])) +
-      Math.hypot(...(cikar(d.lowerarm_l, d.hand_l) as [number, number, number]));
+    const ustKol = uzaklik(d.upperarm_l, d.lowerarm_l);
+    const onKol = uzaklik(d.lowerarm_l, d.hand_l);
     const o = omuz(GOVDE, d);
-    // Ustte: kollar govdeye dik, dambillar omuz hizasinin biraz icinde
-    const ust = topla(topla(o, yerel([-0.05, -0.06, 0])), yerel([0, 0, kolBoy * 0.95]));
-    // Altta: dambil gogus yaninda, gogus hizasinda
-    const z = govdeZinciri(GOVDE, d);
-    const alt = govdeNoktasi(z, GOVDE, [0.3, 0.03, 0.1]);
-    const bilek = nokta3(ust, alt, t);
+    // Ustte: dambil omuz ekleminin tam ustunde, dirsek kilitlenmeden hemen once.
+    const ust = topla(o, [-0.04, (ustKol + onKol) * 0.97 + EL_PAYI, 0.03]);
+    // Altta: dirsek govdeye ~45 derece ve sehpanin biraz altinda, on kol dikey.
+    const dirsek = topla(o, carp(birim(DIRSEK_YON), ustKol));
+    const alt = topla(dirsek, [-0.02, onKol + EL_PAYI, 0.02]);
+
+    // Dambillar yay cizer: asagi inerken once yana acilir, on kol dikeye yakin kalir.
+    const sap = nokta3(ust, alt, t);
+    const yay: V3 = [ara(ust[0], alt[0], Math.sin((t * Math.PI) / 2)), sap[1], sap[2]];
 
     const poz: Poz = {
       ...GOVDE,
-      el: ciftEl({
-        bilek,
-        parmak: birim(yerel([0, -0.35, 1])),
-        basparmak: birim(yerel([-1, 0.25, 0])),
-        dirsek: birim(nokta3(yerel([1, -0.4, -0.3]), yerel([0.55, -1, -0.9]), t)),
-      }),
+      el: ciftEl(kavra(d, o, yay, [-1, 0, 0.18], birim(nokta3([1, 0, 0.5], DIRSEK_YON, t)))),
       ayak: ciftAyak({ bilek: [0.26, y0, 0.52], aci: [0, 0.25, 0], diz: [0.45, 0.6, 1] }),
       kavrama: 1,
     };
@@ -70,7 +69,7 @@ export const inclinePress: HareketAnimasyonu = {
       { tur: 'dambil', merkez: c.avuc.r, yon: c.elEksen.r },
     ];
   },
-  kamera: { hedef: [0, 0.85, 0.15], uzaklik: 2.9 },
+  kamera: { hedef: [0, 0.75, 0], uzaklik: 3.1 },
   baslangic:
     '30° sehpaya yaslan, kürek kemiklerini geriye-aşağı kilitle, ayaklar yerde geniş. Dambıllar omuz hizasının hafif içinde, kollar göğsün üstünde düz.',
   bitis:
