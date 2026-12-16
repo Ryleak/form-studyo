@@ -419,6 +419,7 @@ export default function Studyo() {
           class="dugme ikincil"
           aria-label="Sonraki faz"
           onClick={() => {
+            saat.adimiBitir();
             saat.git(sonrakiSinir(fazlar, saat.t));
             setKare((k) => k + 1);
           }}

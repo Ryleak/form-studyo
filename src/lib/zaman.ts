@@ -11,6 +11,9 @@ export interface ZamanDurumu {
   kalan: number;
 }
 
+/** Sinira bu kadar yakin zaman sinirin kendisidir; ondalik toplama hatasi (0.8 + 7.3) fazi geri atmaz. */
+const PAY = 1e-6;
+
 export const toplamSure = (fazlar: readonly Faz[]): number => fazlar.reduce((t, f) => t + f.sn, 0);
 
 /** i. fazin tekrar icindeki baslangic saniyesi. */
@@ -24,15 +27,15 @@ export function zamandaDurum(fazlar: readonly Faz[], t: number): ZamanDurumu {
   const toplam = toplamSure(fazlar);
   if (toplam <= 0 || fazlar.length === 0) return { tekrar: 0, fazIndeks: 0, oran: 0, kalan: 0 };
   const guvenli = Math.max(t, 0);
-  const tekrar = Math.floor(guvenli / toplam);
-  let ic = guvenli - tekrar * toplam;
+  const tekrar = Math.floor((guvenli + PAY) / toplam);
+  let ic = Math.max(guvenli - tekrar * toplam, 0);
   for (let i = 0; i < fazlar.length; i++) {
     const sn = (fazlar[i] as Faz).sn;
-    if (ic < sn || i === fazlar.length - 1) {
+    if (ic < sn - PAY || i === fazlar.length - 1) {
       const oran = sn > 0 ? Math.min(ic / sn, 1) : 1;
       return { tekrar, fazIndeks: i, oran, kalan: Math.max(sn - ic, 0) };
     }
-    ic -= sn;
+    ic = Math.max(ic - sn, 0);
   }
   return { tekrar, fazIndeks: 0, oran: 0, kalan: 0 };
 }

@@ -12,6 +12,16 @@ describe('saat', () => {
     expect(s.t).toBe(1);
     expect(s.oynuyor).toBe(false);
   });
+  it('suren adim yeni adim istenince hemen biter', () => {
+    const s = new Saat();
+    s.git(1);
+    s.ilerle(0.2);
+    s.adimiBitir();
+    expect(s.t).toBe(1);
+    s.git(3);
+    s.ilerle(5);
+    expect(s.t).toBe(3);
+  });
   it('geri hedefe atlar ve durur', () => {
     const s = new Saat();
     s.t = 3;

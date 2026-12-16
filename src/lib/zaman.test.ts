@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Faz } from './hareket';
+import { HAREKETLER, ISINMALAR, SOGUMALAR } from './hareketler/index';
 import { nefesDolulugu, oncekiSinir, sonrakiSinir, toplamSure, zamandaDurum } from './zaman';
 
 const f = (sn: number): Faz => ({
@@ -26,6 +27,19 @@ describe('zaman cizelgesi', () => {
     expect(oncekiSinir(fazlar, 2)).toBe(1);
     expect(oncekiSinir(fazlar, 1)).toBe(0);
   });
+  it.each([...HAREKETLER, ...ISINMALAR, ...SOGUMALAR].map((h) => [h.id, h.fazlar] as const))(
+    '%s: sonraki adim hicbir tekrarda takilmaz',
+    (_, fz) => {
+      let t = 0;
+      for (let i = 0; i < fz.length * 20; i++) {
+        expect(zamandaDurum(fz, t)).toMatchObject({
+          tekrar: Math.floor(i / fz.length),
+          fazIndeks: i % fz.length,
+        });
+        t = sonrakiSinir(fz, t);
+      }
+    },
+  );
 });
 
 describe('nefes dolulugu', () => {

@@ -30,6 +30,13 @@ export class Saat {
     this.oynuyor = true;
   }
 
+  /** Suren adimi hemen bitirir; art arda basilan "Sonraki" bosa gitmez. */
+  adimiBitir(): void {
+    if (this.durak === null) return;
+    this.t = this.durak;
+    this.durak = null;
+  }
+
   sifirla(): void {
     this.t = 0;
     this.durak = null;
